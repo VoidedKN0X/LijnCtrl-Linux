@@ -1,0 +1,569 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Departures, line badges and disruptions on screen (Transit.kt, LiveAlerts.kt): the pieces every
+//! departure board, stop, trip and line page is made of.
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::api::delijn::LineKey;
+use crate::api::departures::{Departure, Disruption};
+use crate::api::gtfs::{pick_text, RtAlert};
+use crate::data::lines::{self, LineInfo};
+use crate::i18n::{f, t};
+use crate::time;
+use crate::ui::widgets;
+
+// ---------------------------------------------------------------- line badges
+
+thread_local! {
+    static BADGE_CSS: RefCell<(Option<gtk::CssProvider>, HashSet<String>, String)> = RefCell::new((None, HashSet::new(), String::new()));
+}
+
+fn hex(v: Option<&str>) -> Option<(f64, f64, f64, String)> {
+    let s = v?.trim().trim_start_matches('#');
+    if s.len() != 6 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let n = u32::from_str_radix(s, 16).ok()?;
+    Some((((n >> 16) & 255) as f64 / 255.0, ((n >> 8) & 255) as f64 / 255.0, (n & 255) as f64 / 255.0, s.to_uppercase()))
+}
+
+fn luminance(r: f64, g: f64, b: f64) -> f64 {
+    let c = |x: f64| if x <= 0.03928 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) };
+    0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b)
+}
+
+/// A style class painting a badge in De Lijn's colours (made once per colour combination).
+fn badge_class(info: &LineInfo) -> Option<String> {
+    let (r, g, b, bg) = hex(info.background.as_deref())?;
+    let fg = hex(info.foreground.as_deref()).map(|x| x.3).unwrap_or_else(|| if luminance(r, g, b) > 0.5 { "000000".into() } else { "FFFFFF".into() });
+    let border = hex(info.background_border.as_deref()).map(|x| x.3).filter(|x| *x != bg);
+    let class = format!("lb-{bg}-{fg}-{}", border.as_deref().unwrap_or("x"));
+    BADGE_CSS.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.1.insert(class.clone()) {
+            let border_css = border.map(|b| format!("box-shadow: inset 0 0 0 2px #{b};")).unwrap_or_default();
+            c.2.push_str(&format!(".{class} {{ background: #{bg}; color: #{fg}; {border_css} }}\n"));
+            if c.0.is_none() {
+                let p = gtk::CssProvider::new();
+                if let Some(d) = gtk::gdk::Display::default() {
+                    gtk::style_context_add_provider_for_display(&d, &p, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+                }
+                c.0 = Some(p);
+            }
+            let css = c.2.clone();
+            if let Some(p) = &c.0 {
+                p.load_from_string(&css);
+            }
+        }
+    });
+    Some(class)
+}
+
+/// The line's number in De Lijn's own colours (as on the bus and the stop sign).
+pub fn line_badge(info: Option<&LineInfo>, fallback: &str, large: bool, min_width: i32) -> gtk::Label {
+    let text = info.map(|i| i.public_number.clone()).unwrap_or_else(|| fallback.to_string());
+    let l = gtk::Label::builder().label(&text).css_classes(["line-badge"]).valign(gtk::Align::Center).halign(gtk::Align::Start).build();
+    l.set_size_request(min_width, -1);
+    if large {
+        l.add_css_class("large");
+    }
+    if let Some(c) = info.and_then(badge_class) {
+        l.add_css_class(&c);
+    }
+    l.set_tooltip_text(Some(&text));
+    l
+}
+
+/// The badge of a departure's line (from the line cache).
+pub fn departure_badge(d: &Departure, min_width: i32) -> gtk::Label {
+    let info = d.line_key().and_then(|k| lines::get(&k));
+    line_badge(info.as_ref(), d.line.as_deref().unwrap_or(""), false, min_width)
+}
+
+pub fn key_badge(k: &LineKey, large: bool, min_width: i32) -> gtk::Label {
+    line_badge(lines::get(k).as_ref(), &k.line, large, min_width)
+}
+
+/// "Bus" or "Tram".
+pub fn kind_name(info: Option<&LineInfo>) -> &'static str {
+    if info.is_some_and(|i| i.is_tram()) { t("Tram") } else { t("Bus") }
+}
+
+// ---------------------------------------------------------------- times
+
+/// How a departure time is written: "Now", "4 min" or "14:32".
+pub fn departure_label(d: &Departure, now: i64, clock: bool) -> String {
+    let minutes = (d.time() - now).div_euclid(60);
+    if clock {
+        time::clock(d.time())
+    } else if minutes <= 0 {
+        t("Now").into()
+    } else if minutes < 60 {
+        f("{a0} min", &[("a0", &minutes)])
+    } else {
+        time::clock(d.time())
+    }
+}
+
+fn delay_text(delay: i64) -> String {
+    if delay >= 1 {
+        f("+{a0} min late", &[("a0", &delay)])
+    } else {
+        f("{a0} min early", &[("a0", &-delay)])
+    }
+}
+
+/// The time on the right: "4 min" in mono (accent when live, with a square dot), how late it is, or Cancelled.
+pub fn departure_time(d: &Departure, now: i64, clock: bool, compact: bool) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 1);
+    b.set_valign(gtk::Align::Center);
+    if d.cancelled {
+        b.append(&gtk::Label::builder().label(t("Cancelled").to_uppercase()).css_classes(["cancel-label"]).xalign(1.0).build());
+        b.append(&gtk::Label::builder().label(time::clock(d.scheduled)).css_classes(["mono", "dim-label", "strike"]).xalign(1.0).build());
+        return b;
+    }
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    row.set_halign(gtk::Align::End);
+    if d.live {
+        let dot = gtk::Box::builder().css_classes(["status-dot"]).valign(gtk::Align::Center).tooltip_text(t("Live")).build();
+        row.append(&dot);
+    }
+    let main = gtk::Label::builder().label(departure_label(d, now, clock)).css_classes(["departure-time"]).xalign(1.0).build();
+    if compact {
+        main.add_css_class("compact");
+    }
+    if d.live {
+        main.add_css_class("live");
+    }
+    row.append(&main);
+    b.append(&row);
+    let delay = d.delay_minutes();
+    let sub = match delay {
+        None => t("Timetable").to_string(),
+        Some(x) if x >= 1 || x <= -1 => delay_text(x),
+        // Easter egg: live times that are spot on get a little wow.
+        Some(_) => format!("{} · {}", t("On time"), t("wow ✨")),
+    };
+    let text = if !clock && delay.is_some_and(|x| x != 0) { format!("{sub} · {}", time::clock(d.time())) } else { sub };
+    let s = gtk::Label::builder().label(text.to_uppercase()).css_classes(["departure-sub"]).xalign(1.0).build();
+    match delay {
+        None => s.add_css_class("timetable"),
+        Some(x) if x >= 3 => s.add_css_class("late"),
+        _ => {}
+    }
+    b.append(&s);
+    b
+}
+
+// ---------------------------------------------------------------- disruptions
+
+fn period(item: &Disruption) -> Option<String> {
+    match (item.start, item.end) {
+        (Some(s), Some(e)) => Some(f("From {a0} until {a1}", &[("a0", &time::day_time(s)), ("a1", &time::day_time(e))])),
+        (Some(s), None) => Some(f("Since {a0}", &[("a0", &time::day_time(s))])),
+        (None, Some(e)) => Some(f("Until {a0}", &[("a0", &time::day_time(e))])),
+        _ => None,
+    }
+}
+
+fn badges_row(item: &Disruption) -> Option<gtk::Box> {
+    if item.lines.is_empty() {
+        return None;
+    }
+    let r = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    for k in item.lines.iter().take(8) {
+        r.append(&key_badge(k, false, 32));
+    }
+    Some(r)
+}
+
+/// One disruption in full: title, lines, text and when it applies.
+pub fn disruption_card(item: &Disruption) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    b.add_css_class("disruption-card");
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    head.append(&gtk::Image::builder().icon_name("dialog-warning-symbolic").css_classes(["warn-icon"]).build());
+    head.append(&gtk::Label::builder().label(if item.title.trim().is_empty() { t("Disruption").to_string() } else { item.title.clone() }).wrap(true).xalign(0.0).hexpand(true).css_classes(["disruption-title"]).build());
+    b.append(&head);
+    if let Some(r) = badges_row(item) {
+        b.append(&r);
+    }
+    if !item.text.trim().is_empty() {
+        b.append(&widgets::text(&item.text, &[]));
+    }
+    if let Some(p) = period(item) {
+        b.append(&widgets::text(&p, &["mono", "dim-label", "caption"]));
+    }
+    b
+}
+
+/// A disruption as a compact banner: icon and title, tap for the full text (trip pages).
+pub fn disruption_banner(item: &Disruption) -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    b.add_css_class("disruption-card");
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    head.append(&gtk::Image::builder().icon_name("dialog-warning-symbolic").css_classes(["warn-icon"]).build());
+    head.append(&gtk::Label::builder().label(if item.title.trim().is_empty() { t("Disruption").to_string() } else { item.title.clone() }).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).xalign(0.0).hexpand(true).css_classes(["disruption-title"]).build());
+    let arrow = gtk::Image::from_icon_name("pan-down-symbolic");
+    arrow.add_css_class("dim-label");
+    head.append(&arrow);
+    b.append(&head);
+    let short = gtk::Label::builder().label(&item.text).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).visible(!item.text.trim().is_empty()).build();
+    b.append(&short);
+    let full = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    full.set_visible(false);
+    if let Some(r) = badges_row(item) {
+        full.append(&r);
+    }
+    if !item.text.trim().is_empty() {
+        full.append(&widgets::text(&item.text, &[]));
+    }
+    if let Some(p) = period(item) {
+        full.append(&widgets::text(&p, &["mono", "dim-label", "caption"]));
+    }
+    b.append(&full);
+    let btn = widgets::row_button(&b, {
+        let (full, short, arrow) = (full.clone(), short.clone(), arrow.clone());
+        let has_text = !item.text.trim().is_empty();
+        move || {
+            let open = !full.is_visible();
+            full.set_visible(open);
+            short.set_visible(!open && has_text);
+            arrow.set_icon_name(Some(if open { "pan-up-symbolic" } else { "pan-down-symbolic" }));
+        }
+    });
+    btn.set_tooltip_text(Some(t("Show disruption details")));
+    btn.upcast()
+}
+
+/// The short disruption line under a departure: a warning and the first title ("+1" for more); tapping
+/// it shows or hides the full messages in `details`.
+pub fn disruption_marker(items: &[Disruption], on_accent: bool, details: &gtk::Box) -> gtk::Button {
+    let first = &items[0];
+    let label = if !first.title.trim().is_empty() {
+        first.title.clone()
+    } else if let Some(l) = first.text.lines().next().filter(|l| !l.trim().is_empty()) {
+        l.to_string()
+    } else {
+        t("Disruption").to_string()
+    };
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 5);
+    row.append(&gtk::Image::builder().icon_name("dialog-warning-symbolic").pixel_size(14).build());
+    row.append(&gtk::Label::builder().label(&label).ellipsize(gtk::pango::EllipsizeMode::End).xalign(0.0).build());
+    if items.len() > 1 {
+        row.append(&gtk::Label::builder().label(f("+{a0}", &[("a0", &(items.len() - 1))])).css_classes(["mono"]).build());
+    }
+    let arrow = gtk::Image::builder().icon_name("pan-down-symbolic").pixel_size(14).build();
+    row.append(&arrow);
+    let b = gtk::Button::builder().child(&row).css_classes(["flat", "disruption-marker"]).halign(gtk::Align::Start).tooltip_text(t("Show disruption details")).build();
+    if on_accent {
+        b.add_css_class("on-accent");
+    }
+    for d in items {
+        let c = widgets::card(&disruption_card(d), false);
+        details.append(&c);
+    }
+    details.set_visible(false);
+    let details = details.clone();
+    b.connect_clicked(move |b| {
+        let open = !details.is_visible();
+        details.set_visible(open);
+        arrow.set_icon_name(Some(if open { "pan-up-symbolic" } else { "pan-down-symbolic" }));
+        b.set_tooltip_text(Some(if open { t("Hide disruption details") } else { t("Show disruption details") }));
+    });
+    b
+}
+
+// ---------------------------------------------------------------- departure rows
+
+/// One departure: badge, destination (and vias), disruption marker, and the time on the right.
+pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bool, compact: bool, disruptions: &[Disruption], on_click: Option<Rc<dyn Fn()>>) -> gtk::Box {
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+    row.add_css_class("departure-row");
+    if compact {
+        row.add_css_class("compact");
+    }
+    let badge = match info {
+        Some(i) => line_badge(Some(i), "", false, 40),
+        None => departure_badge(d, 40),
+    };
+    row.append(&badge);
+    let mid = gtk::Box::new(gtk::Orientation::Vertical, 1);
+    mid.set_hexpand(true);
+    mid.set_valign(gtk::Align::Center);
+    let dest = gtk::Label::builder().label(if d.destination.trim().is_empty() { t("Unknown destination").to_string() } else { d.destination.clone() }).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["departure-dest"]).build();
+    if d.cancelled {
+        dest.add_css_class("strike");
+        dest.add_css_class("dim-label");
+    }
+    mid.append(&dest);
+    if !compact && !d.vias.is_empty() {
+        mid.append(&gtk::Label::builder().label(f("via {a0}", &[("a0", &d.vias.join(", "))])).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["departure-sub"]).build());
+    }
+    row.append(&mid);
+    row.append(&departure_time(d, now, clock, compact));
+    match on_click {
+        Some(cb) => {
+            let b = widgets::row_button(&row, move || cb());
+            outer.append(&b);
+        }
+        None => outer.append(&row),
+    }
+    if !disruptions.is_empty() {
+        let details = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        details.set_margin_start(16);
+        details.set_margin_end(16);
+        details.set_margin_bottom(10);
+        let m = disruption_marker(disruptions, false, &details);
+        m.set_margin_start(16 + 54);
+        m.set_margin_top(0);
+        outer.append(&m);
+        outer.append(&details);
+    }
+    outer
+}
+
+// ---------------------------------------------------------------- the hero
+
+/// A ring that fills as the departure gets closer (CtrlHeroRing), with the minutes inside.
+fn ring(fraction: f64, value: &str, unit: Option<&str>, label: &str) -> gtk::Overlay {
+    let da = gtk::DrawingArea::builder().content_width(236).content_height(236).halign(gtk::Align::Center).build();
+    let frac = fraction.clamp(0.0, 1.0);
+    da.set_draw_func(move |area, cr, w, h| {
+        let (w, h) = (w as f64, h as f64);
+        let size = w.min(h);
+        let stroke = 18.0;
+        let r = size / 2.0 - stroke / 2.0 - 8.0;
+        let (cx, cy) = (w / 2.0, h / 2.0);
+        let dark = adw::StyleManager::default().is_dark();
+        let (tr, tg, tb) = if dark { (0x16 as f64 / 255.0, 0x17 as f64 / 255.0, 0x1B as f64 / 255.0) } else { (0xE6 as f64 / 255.0, 0xE8 as f64 / 255.0, 0xEC as f64 / 255.0) };
+        cr.set_line_width(stroke);
+        cr.set_source_rgb(tr, tg, tb);
+        cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
+        let _ = cr.stroke();
+        if frac > 0.0 {
+            let a = if crate::data::prefs::load().system_accent { adw::StyleManager::default().accent_color_rgba() } else { gtk::gdk::RGBA::parse("#FACC15").unwrap() };
+            let start = -std::f64::consts::FRAC_PI_2;
+            let end = start + frac * std::f64::consts::TAU;
+            cr.set_line_cap(gtk::cairo::LineCap::Round);
+            // A soft glow under the arc.
+            for (wd, al) in [(stroke + 14.0, if dark { 0.10 } else { 0.06 }), (stroke + 7.0, if dark { 0.18 } else { 0.10 })] {
+                cr.set_line_width(wd);
+                cr.set_source_rgba(a.red() as f64, a.green() as f64, a.blue() as f64, al);
+                cr.arc(cx, cy, r, start, end);
+                let _ = cr.stroke();
+            }
+            let grad = gtk::cairo::LinearGradient::new(cx - r, cy - r, cx + r, cy + r);
+            grad.add_color_stop_rgb(0.0, a.red() as f64, a.green() as f64, a.blue() as f64);
+            let mix = |c: f32| c as f64 + (1.0 - c as f64) * 0.45;
+            grad.add_color_stop_rgb(0.5, mix(a.red()), mix(a.green()), mix(a.blue()));
+            grad.add_color_stop_rgb(1.0, a.red() as f64, a.green() as f64, a.blue() as f64);
+            let _ = cr.set_source(&grad);
+            cr.set_line_width(stroke);
+            cr.arc(cx, cy, r, start, end);
+            let _ = cr.stroke();
+        }
+        let _ = area;
+    });
+    let inside = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    inside.set_halign(gtk::Align::Center);
+    inside.set_valign(gtk::Align::Center);
+    let num = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    num.set_halign(gtk::Align::Center);
+    let v = gtk::Label::builder().label(value).css_classes(["hero-value"]).build();
+    if value.chars().count() > 5 {
+        v.add_css_class("long");
+    }
+    num.append(&v);
+    if let Some(u) = unit {
+        let ul = gtk::Label::builder().label(u).css_classes(["hero-unit"]).valign(gtk::Align::End).margin_bottom(10).build();
+        num.append(&ul);
+    }
+    inside.append(&num);
+    inside.append(&gtk::Label::builder().label(label).css_classes(["hero-label"]).justify(gtk::Justification::Center).wrap(true).max_width_chars(18).build());
+    let o = gtk::Overlay::new();
+    o.set_child(Some(&da));
+    o.add_overlay(&inside);
+    o.set_halign(gtk::Align::Center);
+    o
+}
+
+fn status_text(d: &Departure) -> String {
+    let delay = d.delay_minutes();
+    if d.cancelled {
+        t("Cancelled").into()
+    } else if let Some(x) = delay.filter(|x| *x > 0) {
+        f("+{a0} min late", &[("a0", &x)])
+    } else if let Some(x) = delay.filter(|x| *x < 0) {
+        f("{a0} min early", &[("a0", &-x)])
+    } else if d.live {
+        t("On time").into()
+    } else {
+        t("Timetable").into()
+    }
+}
+
+/// The next bus or tram. With `accent` (your first stop, a stop page) the Pulse ring hero; otherwise
+/// the same on a surface card: line and destination with a LIVE marker, the countdown in big mono
+/// numbers, the clock time and delay, and a small progress track.
+pub fn next_hero(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bool, accent: bool, disruptions: &[Disruption], on_click: Option<Rc<dyn Fn()>>) -> gtk::Box {
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let minutes = (d.time() - now).div_euclid(60);
+    let (big, unit): (String, Option<String>) = if d.cancelled {
+        (t("Cancelled").into(), None)
+    } else if clock || minutes >= 60 {
+        (time::clock(d.time()), None)
+    } else if minutes <= 0 {
+        (t("Now").into(), None)
+    } else if accent {
+        (minutes.to_string(), Some(format!(" {}", t("min"))))
+    } else {
+        (format!("{minutes:02}"), Some(format!(" {}", t("min"))))
+    };
+    let number = info.map(|i| i.public_number.clone()).or_else(|| d.line.clone()).unwrap_or_default();
+    let dest = if d.destination.trim().is_empty() { t("Unknown destination").to_string() } else { d.destination.clone() };
+    let details = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    if accent {
+        let label = [info.map(|i| kind_name(Some(i)).to_string()), Some(number.clone())].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ");
+        let fraction = if d.cancelled { 0.0 } else { (1.0 - minutes as f64 / 30.0).clamp(0.0, 1.0) };
+        let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        body.append(&ring(fraction, &big, unit.as_deref(), &label));
+        let line = gtk::Label::builder().label(&dest).css_classes(["hero-line"]).wrap(true).justify(gtk::Justification::Center).margin_top(10).build();
+        if d.cancelled {
+            line.add_css_class("strike");
+        }
+        body.append(&line);
+        let sub = format!("{}, {}{}", time::clock(d.time()), status_text(d), if d.live { format!(", {}", t("Live")) } else { String::new() });
+        body.append(&gtk::Label::builder().label(sub).css_classes(["hero-sub"]).wrap(true).justify(gtk::Justification::Center).build());
+        match on_click {
+            Some(cb) => {
+                let b = widgets::row_button(&body, move || cb());
+                b.add_css_class("hero-tap");
+                outer.append(&b);
+            }
+            None => outer.append(&body),
+        }
+        if !disruptions.is_empty() {
+            let m = disruption_marker(disruptions, false, &details);
+            m.set_halign(gtk::Align::Center);
+            outer.append(&m);
+        }
+    } else {
+        let card = gtk::Box::new(gtk::Orientation::Vertical, 14);
+        card.add_css_class("hero-card");
+        card.add_css_class("next-card");
+        let top = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        top.append(&gtk::Label::builder().label(&number).css_classes(["next-badge"]).valign(gtk::Align::Center).build());
+        let title = [info.map(|i| kind_name(Some(i)).to_string()), Some(dest.clone())].into_iter().flatten().collect::<Vec<_>>().join(" → ");
+        let tl = gtk::Label::builder().label(title).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).xalign(0.0).hexpand(true).css_classes(["heading"]).build();
+        if d.cancelled {
+            tl.add_css_class("strike");
+        }
+        top.append(&tl);
+        let tag = gtk::Label::builder().label(if d.live { format!("● {}", t("Live")).to_uppercase() } else { t("Timetable").to_uppercase() }).css_classes(["live-tag"]).valign(gtk::Align::Center).build();
+        if !d.live {
+            tag.add_css_class("timetable");
+        }
+        top.append(&tag);
+        card.append(&top);
+        let mid = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let nb = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        nb.set_hexpand(true);
+        let bl = gtk::Label::builder().label(&big).css_classes(["next-big"]).build();
+        if big.chars().count() > 5 {
+            bl.add_css_class("long");
+        }
+        nb.append(&bl);
+        if let Some(u) = &unit {
+            nb.append(&gtk::Label::builder().label(u).css_classes(["next-unit"]).valign(gtk::Align::End).margin_bottom(6).build());
+        }
+        mid.append(&nb);
+        let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        right.set_valign(gtk::Align::End);
+        right.append(&gtk::Label::builder().label(time::clock(d.time())).css_classes(["mono", "dim-label"]).xalign(1.0).build());
+        right.append(&gtk::Label::builder().label(status_text(d)).css_classes(["mono", "dim-label"]).xalign(1.0).build());
+        mid.append(&right);
+        card.append(&mid);
+        if !disruptions.is_empty() {
+            card.append(&disruption_marker(disruptions, false, &details));
+        }
+        // Stop, ride, destination: the first part filled while it's on its way.
+        let track = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        track.append(&gtk::Box::builder().css_classes(["track-dot"]).valign(gtk::Align::Center).build());
+        track.append(&gtk::Box::builder().css_classes(["track-filled"]).hexpand(true).valign(gtk::Align::Center).build());
+        track.append(&gtk::Box::builder().css_classes(["track-ring"]).valign(gtk::Align::Center).build());
+        let rest = gtk::Box::builder().css_classes(["track-empty"]).hexpand(true).valign(gtk::Align::Center).build();
+        track.append(&rest);
+        track.append(&gtk::Box::builder().css_classes(["track-ring", "muted"]).valign(gtk::Align::Center).build());
+        card.append(&track);
+        match on_click {
+            Some(cb) => {
+                let b = widgets::row_button(&card, move || cb());
+                b.add_css_class("hero-tap");
+                outer.append(&b);
+            }
+            None => outer.append(&card),
+        }
+    }
+    outer.append(&details);
+    outer
+}
+
+// ---------------------------------------------------------------- the rest
+
+/// A service alert from De Lijn's live feed: its title, tap for the full text.
+pub fn live_alert_card(a: &RtAlert, language: &str) -> gtk::Widget {
+    let header = pick_text(&a.header, language);
+    let body = pick_text(&a.description, language).filter(|b| Some(b) != header.as_ref());
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    b.add_css_class("disruption-card");
+    let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    head.append(&gtk::Image::builder().icon_name("lijn-campaign-symbolic").css_classes(["warn-icon"]).build());
+    let title = gtk::Label::builder().label(header.clone().or(body.clone()).unwrap_or_default()).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).xalign(0.0).hexpand(true).css_classes(["disruption-title"]).build();
+    head.append(&title);
+    b.append(&head);
+    let full = widgets::text(body.as_deref().unwrap_or(""), &["dim-label", "caption"]);
+    full.set_visible(false);
+    b.append(&full);
+    b.append(&widgets::text(t("De Lijn live feed"), &["dim-label", "caption"]));
+    if body.is_some() && header.is_some() {
+        let btn = widgets::row_button(&b, move || {
+            let open = !full.is_visible();
+            full.set_visible(open);
+            title.set_lines(if open { -1 } else { 2 });
+        });
+        return widgets::card(&btn, false).upcast();
+    }
+    widgets::card(&b, false).upcast()
+}
+
+/// "UPDATED 14:03:21".
+pub fn updated_line(at: i64) -> gtk::Label {
+    gtk::Label::builder().label(f("Updated {a0}", &[("a0", &time::clock_seconds(at))]).to_uppercase()).css_classes(["updated"]).xalign(0.0).build()
+}
+
+/// Lines in a stable, readable order: short numbers first, then by number.
+pub fn sort_lines(keys: &mut [LineKey]) {
+    keys.sort_by_key(|k| {
+        let n = lines::get(k).map(|i| i.public_number).unwrap_or_else(|| k.line.clone());
+        (n.len(), n)
+    });
+}
+
+/// Repaints `f` every 10 seconds while `owner` is on screen (so "4 min" counts down on its own).
+pub fn tick_now(owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
+    glib::timeout_add_seconds_local(10, move || {
+        let Some(w) = weak.upgrade() else { return glib::ControlFlow::Break };
+        if w.is_mapped() {
+            f();
+        }
+        glib::ControlFlow::Continue
+    });
+}

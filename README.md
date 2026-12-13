@@ -1,0 +1,118 @@
+# LijnCtrl for Linux phones
+
+A native GTK4/libadwaita version of [LijnCtrl](https://github.com/VoidedKN0X/LijnCtrl), live
+[De Lijn](https://www.delijn.be/) bus and tram departures for your stops, for Linux phones
+(postmarketOS/Alpine, Phosh). Written in Rust against De Lijn's open data with your own free API key,
+with routes from [Transitous](https://transitous.org/) and the Ctrl series look of the Android app.
+No Android runtime, no emulation, no web view.
+
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+Download `LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita libshumate gnome-keyring geoclue
+tar xzf LijnCtrl-Linux-*-aarch64-alpine.tar.gz && cd LijnCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+On postmarketOS with Phosh these packages are normally there already. You need a free De Lijn API
+key: make an account on [data.delijn.be](https://data.delijn.be/), subscribe to the free **Open
+Data** product, copy your primary key and paste it into LijnCtrl at first start. For live buses and
+trams on the maps, also subscribe to the free **GTFS Realtime** product and add that key (at first
+start or under Settings).
+
+## Features
+
+Everything LijnCtrl for Android does, on a Linux phone:
+
+**Stops tab** with your saved stops and lines; each stop shows its next departures, refreshing live
+every 30 seconds while it's on screen, the first one as the Pulse ring. **Live times** from the bus
+or tram's position, with how late or early it is, topped up with the timetable so quiet stops and
+lines without live data never look empty; cancelled trips are crossed out. **Line badges in De
+Lijn's own colours**. **Rename** saved stops ("Home", "Work"), put them in your own order, and
+**line filters** so a stop only shows the lines you take.
+
+**Stop pages** with the next 30 departures, the lines that call there, today's disruptions and
+diversions, the live feed's service alerts, accessibility, and "copy stop number". **Full
+timetable** for any stop, today or the next six days, per hour and per line. **Trip pages**: every
+stop of a run with live times while it's on the road, your stop highlighted, the line's disruptions,
+**Share** (the departure's text: line, destination, your stop and its time, live or timetable) and
+**"Your bus leaves in X minutes" alerts**, 2 to 30 minutes before it leaves your stop: shortly
+before, LijnCtrl checks the live time and moves the alert with it, and tells you if the trip is
+cancelled. **Line pages**: both directions stop by stop, where the next vehicles are heading, the
+line's disruptions, and a map with every vehicle on the line.
+
+**Route planner** from your location, a stop or an address to anywhere, leaving now, at a time or
+arriving by a time, planned by Transitous with every Belgian operator, trains included, and live
+delays. Each route on a map (which can follow your location), recent routes one tap away, **Go home
+/ Go to work** and **Home → Work / Work → Home** in one tap, also in the app icon's menu (long-press
+it in the app grid). Each walk can be handed to a map app (MapsCtrl, GNOME Maps, …) for walking
+directions. **Trip guidance**: one notification, kept up to date, tells you what's next and alerts
+you when to leave, when your bus or tram is coming and when to get off, with live times.
+
+**Live buses and trams** on the trip map, the route map and the line map, with their line number,
+heading and how full they are, moving smoothly between position reports (needs the GTFS Realtime
+key). **Disruption alerts** (optional): a notification when De Lijn reports a new disruption on your
+saved stops or lines, checked every half hour. **Disruptions on the departure board**: a departure
+hit by a disruption or diversion shows a warning you can open for the full message, in English,
+Dutch, French or German (your phone's language until you pick one).
+
+**Search** for stops by name (in any word order) or the number on their sign, lines by number, every
+stop in a town, and (with Transitous on) shops, addresses and landmarks with the stops around them,
+and NMBS/SNCB stations and STIB/MIVB and TEC stops with their **departures from Transitous**, live
+where the operator publishes them. **Nearby** stops on an OpenStreetMap map and in a sheet you pull
+up, as a list or as one **departures board** of every bus leaving near you; your location comes from
+GeoClue, only when you ask.
+
+**Export and import** your saved stops and lines, line filters, Home and Work and settings to a file,
+in the Android app's format (never your API keys, PIN or app lock); an import shows what it replaces
+and asks first. **Minutes to go or clock times**, always in Belgian time. Light, dark and pure black
+themes, the system accent colour or LijnCtrl's own yellow, reduced transparency, a tablet layout,
+and English, Dutch, French and German.
+
+**Privacy and security**: your API keys are encrypted with a key kept in the keyring
+(gnome-keyring), and your saved stops, lines, routes, Home and Work and the cached line and
+timetable data are encrypted at rest with another keyring key. **App lock** with its own PIN (at
+least 6 digits, PBKDF2 with 600,000 rounds and a keyring pepper) and optional fingerprint unlock
+through fprintd, wrong-PIN waits that survive restarts, lock again after a chosen time, and "Forgot
+PIN?". While locked, your API keys stay encrypted with the PIN; bus alerts and trip guidance keep a
+copy in memory only while they run. LijnCtrl only talks to api.delijn.be, and, once you turn it on,
+api.transitous.org; map tiles come from tile.openstreetmap.org. No analytics or tracking.
+
+While a bus alert waits, trip guidance runs or disruption alerts are on, LijnCtrl keeps running when
+you close its window, and starts at login (`--background`) so alerts survive a restart.
+
+Not possible on Phosh: hiding the app in screenshots and in the app switcher (no such feature exists
+for apps there, so those two switches aren't offered), the Android 16 Live Update chip and progress
+bar for trip guidance (it is an ordinary notification that's updated), a different notification text
+on the lock screen (that's Phosh's own setting), pinning the Go home / Go to work shortcuts to the
+home screen (Phosh has no such launcher feature; they're in the app icon's menu instead), a share
+sheet (Phosh has none: Share copies the departure's text, ready to paste), the system's location
+permission prompt and settings page (GeoClue and Phosh ask instead; "Open location settings" opens
+GNOME Settings), keeping other apps' floating windows off the PIN screen (Wayland already does), and
+confirming "Forgot PIN?" with the phone's screen lock (Phosh offers apps no such prompt; LijnCtrl asks
+for a fingerprint first when one is enrolled).
+
+## Build
+
+```sh
+scripts/make-sysroot.sh                            # once: the phone's libraries (Alpine aarch64)
+scripts/build-phone.sh --release                   # cross-build for the phone (with the maps)
+PHONE=user@172.16.42.1 scripts/install-phone.sh    # build and install into the phone's ~/.local
+scripts/make-release.sh                            # the release tarball
+cargo run                                          # run on this computer (add --features maps with libshumate installed)
+```
+
+For checking screens on a device without a De Lijn key, `scripts/mock-delijn.py` is a small stand-in
+for De Lijn's API (a made-up network of three lines in Gent with live times, disruptions and live
+vehicles); start LijnCtrl with `LIJNCTRL_TEST_BASE=http://127.0.0.1:8080` and the key
+`test-key-123` (GTFS key `test-gtfs-456`). Other hooks: `LIJNCTRL_TAB=plan`,
+`LIJNCTRL_PAGE=settings` (or `you`, `stop/2/200553`, `line/2/4`, `trip/…`, `go/HOME`, several
+separated by commas), `LIJNCTRL_IMPORT=export.json`, `LIJNCTRL_SEARCH=gent`,
+`LIJNCTRL_FAKE_LOCATION=51.05,3.72`, `LIJNCTRL_TEST_KEY=…`, `LIJNCTRL_SHOW_MAP=1`.
+
+License: GPL-3.0-only, like LijnCtrl. © VKNXWorks. LijnCtrl isn't made or endorsed by De Lijn;
+departures, stops and disruptions come from [De Lijn's open data](https://data.delijn.be/). Map data
+© [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

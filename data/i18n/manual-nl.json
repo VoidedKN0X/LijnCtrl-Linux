@@ -1,0 +1,14 @@
+{
+"+{a0}": "+{a0}",
+"Couldn't open the keyring to keep your API key safe.": "De sleutelbos kon niet geopend worden om je API-sleutel veilig te bewaren.",
+"GNU General Public License v3.0": "GNU General Public License v3.0",
+"LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept.": "LijnCtrl leest je locatie één keer, alleen als je erom vraagt, met de eigen locatiedienst van je telefoon. Ze gaat alleen naar De Lijn om de haltes rond je te vinden, en wordt nooit bewaard.",
+"LijnCtrl {a0} · VKNXWorks": "LijnCtrl {a0} · VKNXWorks",
+"Only strong biometrics such as your fingerprint, checked by fprintd. The PIN is still needed after a restart and every 72 hours.": "Alleen sterke biometrie zoals je vingerafdruk, gecontroleerd door fprintd. De pincode blijft nodig na een herstart en om de 72 uur.",
+"Phosh may deliver the alert a little late while the phone sleeps; it always says how long is really left.": "Terwijl de telefoon slaapt, kan de melding wat later komen; ze zegt altijd hoelang het echt nog duurt.",
+"Saved": "Bewaard",
+"Theme": "Thema",
+"Your saved stops, lines and routes are stored encrypted on this phone, and the key that opens them is missing from the keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.": "Je bewaarde haltes, lijnen en routes zijn versleuteld bewaard op deze telefoon, en de sleutel die ze opent ontbreekt in de sleutelbos of past niet meer. Er is niets verwijderd of veranderd. Probeer eerst opnieuw; de telefoon herstarten kan ook helpen.",
+"github.com/VoidedKN0X/LijnCtrl": "github.com/VoidedKN0X/LijnCtrl",
+"transitous.org/sources": "transitous.org/sources"
+}

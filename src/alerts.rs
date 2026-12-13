@@ -1,0 +1,805 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Alerts (BusAlerts.kt, AlertTiming.kt, DisruptionAlerts.kt, TripGuideService.kt, Notifications.kt).
+//!
+//! - "Your bus leaves in X minutes": set from a trip page. LijnCtrl keeps running while one is set
+//!   (and starts at login while one is waiting), wakes up a few times on the way (15, 5 and 1 minute
+//!   before the alert), refreshes the departure's live time, moves the alert with it, and finally
+//!   notifies, or says the trip was cancelled.
+//! - Disruption alerts: every half hour, new disruptions on your saved stops and lines. Needs the app
+//!   lock off (with it on, the API key is sealed with your PIN and can't be read in the background).
+//! - Trip guidance: one notification, kept up to date, that says what's next, with an alert when to
+//!   leave, when your bus or tram is about to arrive and when to get off.
+//!
+//! With the app lock on, alerts and guidance keep a copy of the API key in memory (never on storage)
+//! while they run, so they can check live times after LijnCtrl locks.
+
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+use serde::{Deserialize, Serialize};
+
+use crate::api::delijn::{self, LineKey, StopKey};
+use crate::api::departures::{self, Departure};
+use crate::api::gtfs::{self, LiveTarget};
+use crate::api::transitous::{distance_metres, Journey, LegMode};
+use crate::data::{apikey, lock, prefs, saved};
+use crate::i18n::{f, t};
+use crate::{rt, time};
+
+thread_local! {
+    static APP: RefCell<Option<adw::Application>> = const { RefCell::new(None) };
+    static HELD: RefCell<Option<gio::ApplicationHoldGuard>> = const { RefCell::new(None) };
+    static CHECKING: Cell<bool> = const { Cell::new(false) };
+    static DISRUPTION_TIMER: RefCell<Option<glib::SourceId>> = const { RefCell::new(None) };
+    static GUIDE: RefCell<Option<Rc<Guide>>> = const { RefCell::new(None) };
+    static WATCHERS: RefCell<Vec<(glib::WeakRef<gtk::Widget>, Rc<dyn Fn()>)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn app() -> Option<adw::Application> {
+    APP.with(|a| a.borrow().clone())
+}
+
+fn notify(id: &str, title: &str, body: &str, priority: gio::NotificationPriority, open: &str, stop_button: bool) {
+    let Some(app) = app() else { return };
+    let n = gio::Notification::new(title);
+    if !body.is_empty() {
+        n.set_body(Some(body));
+    }
+    n.set_priority(priority);
+    n.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
+    n.set_default_action_and_target_value("app.open", Some(&open.to_variant()));
+    if stop_button {
+        n.add_button(t("Stop"), "app.guide-stop");
+    }
+    app.send_notification(Some(id), &n);
+}
+
+/// Calls `f` when bus alerts or guidance change, while `owner` is alive.
+pub fn watch(owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
+    WATCHERS.with(|w| w.borrow_mut().push((weak, Rc::new(f))));
+}
+
+fn changed() {
+    let list: Vec<_> = WATCHERS.with(|w| {
+        let mut w = w.borrow_mut();
+        w.retain(|(r, _)| r.upgrade().is_some());
+        w.iter().map(|(_, f)| f.clone()).collect()
+    });
+    for f in list {
+        f();
+    }
+    apply();
+}
+
+// ---------------------------------------------------------------- timing (AlertTiming.kt)
+
+pub mod timing {
+    /// Wake-ups before the alert time, farthest first (seconds).
+    pub const LEADS: [i64; 3] = [15 * 60, 5 * 60, 60];
+    /// Close enough to the alert time to go off now.
+    pub const GRACE: i64 = 30;
+    /// The bus is taken to have left this long after its time.
+    pub const GONE_AFTER: i64 = 60;
+    /// A trip expected within this time must be listed at the stop.
+    pub const LISTED_WITHIN: i64 = 25 * 60;
+    pub const MAX_MISSES: u32 = 3;
+    pub const RETRY: i64 = 60;
+
+    #[derive(Debug, PartialEq, Clone, Copy)]
+    pub enum Step {
+        Notify(i64),
+        CheckAt(i64),
+        Cancelled,
+        Left,
+        Lost,
+    }
+
+    pub fn alert_time(departure: i64, minutes_before: i64) -> i64 {
+        departure - minutes_before * 60
+    }
+
+    /// Whole minutes from `now` to `departure`, rounded, never below 0.
+    pub fn minutes_left(now: i64, departure: i64) -> i64 {
+        let s = departure - now;
+        if s <= 0 { 0 } else { (s + 30) / 60 }
+    }
+
+    pub fn next(now: i64, minutes_before: i64, departure: i64, cancelled: bool) -> Step {
+        if cancelled {
+            return Step::Cancelled;
+        }
+        if now > departure + GONE_AFTER {
+            return Step::Left;
+        }
+        let alert = alert_time(departure, minutes_before);
+        if now >= alert - GRACE {
+            return Step::Notify(minutes_left(now, departure));
+        }
+        let wake = LEADS.iter().map(|l| alert - l).find(|w| *w > now + GRACE).unwrap_or(alert);
+        Step::CheckAt(wake)
+    }
+
+    /// The trip wasn't in the stop's list; returns the step and the new miss count.
+    pub fn when_missing(now: i64, minutes_before: i64, last_known: i64, misses: u32) -> (Step, u32) {
+        let step = next(now, minutes_before, last_known, false);
+        if last_known - now > LISTED_WITHIN {
+            return (step, 0);
+        }
+        if now >= last_known - GONE_AFTER {
+            return (Step::Left, misses + 1);
+        }
+        if matches!(step, Step::Notify(_)) {
+            return (step, misses + 1);
+        }
+        let m = misses + 1;
+        if m >= MAX_MISSES {
+            return (Step::Lost, m);
+        }
+        let at = match step {
+            Step::CheckAt(a) => a.min(now + RETRY),
+            _ => now + RETRY,
+        };
+        (Step::CheckAt(at), m)
+    }
+
+    /// The refresh failed: keep going with the last known time, and try again soon when it's close.
+    pub fn when_no_data(now: i64, minutes_before: i64, last_known: i64) -> Step {
+        let step = next(now, minutes_before, last_known, false);
+        match step {
+            Step::CheckAt(a) if last_known - now <= LISTED_WITHIN => Step::CheckAt(a.min(now + RETRY)),
+            s => s,
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn steps() {
+            let dep = 10_000;
+            assert_eq!(next(dep - 40 * 60, 5, dep, false), Step::CheckAt(dep - 5 * 60 - 15 * 60));
+            assert_eq!(next(dep - 5 * 60, 5, dep, false), Step::Notify(5));
+            assert_eq!(next(dep + 61, 5, dep, false), Step::Left);
+            assert_eq!(next(dep - 600, 5, dep, true), Step::Cancelled);
+            assert_eq!(when_missing(dep - 600, 5, dep, 2).0, Step::Lost);
+            assert_eq!(when_missing(dep - 3600, 5, dep, 2), (next(dep - 3600, 5, dep, false), 0));
+        }
+    }
+}
+
+use timing::Step;
+
+// ---------------------------------------------------------------- bus alerts
+
+/// One bus or tram to alert for at one stop, and how many minutes before it leaves.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BusAlertRequest {
+    pub entity: String,
+    pub stop: String,
+    pub stop_name: String,
+    pub line: String,
+    pub line_label: String,
+    pub direction: String,
+    pub trip: String,
+    pub destination: String,
+    pub minutes_before: i64,
+}
+
+impl BusAlertRequest {
+    pub fn id(&self) -> String {
+        format!("{}_{}_{}_{}_{}", self.entity, self.line, self.direction, self.trip, self.stop)
+    }
+}
+
+/// A set alert: the request, the departure's last known time, and when to look again.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BusAlert {
+    pub request: BusAlertRequest,
+    pub departure_sec: i64,
+    pub live: bool,
+    #[serde(default)]
+    pub misses: u32,
+    #[serde(default)]
+    pub next_check: i64,
+}
+
+fn alerts_path() -> std::path::PathBuf {
+    prefs::dir().join("bus_alerts.json")
+}
+
+pub fn all_alerts() -> Vec<BusAlert> {
+    std::fs::read(alerts_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn save_alerts(list: &[BusAlert]) {
+    if list.is_empty() {
+        let _ = std::fs::remove_file(alerts_path());
+        if !guide_running() {
+            apikey::forget_copies();
+        }
+    } else if let Ok(j) = serde_json::to_vec_pretty(list) {
+        prefs::write_private(&alerts_path(), &j);
+    }
+}
+
+fn put_alert(a: BusAlert) {
+    let mut l = all_alerts();
+    l.retain(|x| x.request.id() != a.request.id());
+    l.push(a);
+    save_alerts(&l);
+}
+
+fn remove_alert(id: &str) {
+    let mut l = all_alerts();
+    l.retain(|x| x.request.id() != id);
+    save_alerts(&l);
+}
+
+pub fn find_alert(req: &BusAlertRequest) -> Option<BusAlert> {
+    all_alerts().into_iter().find(|a| a.request.id() == req.id())
+}
+
+/// Sets (or replaces) the alert for `req`, with the departure's current time.
+pub fn set_alert(req: BusAlertRequest, departure: i64, live: bool) {
+    apikey::keep_copies();
+    let alert = BusAlert { request: req, departure_sec: departure, live, misses: 0, next_check: 0 };
+    let step = timing::next(time::now(), alert.request.minutes_before, departure, false);
+    apply_step(alert, step);
+    changed();
+}
+
+pub fn cancel_alert(req: &BusAlertRequest) {
+    remove_alert(&req.id());
+    changed();
+}
+
+fn apply_step(alert: BusAlert, step: Step) {
+    let req = alert.request.clone();
+    let id = req.id();
+    let nid = format!("bus:{id}");
+    let title = f("{a0} to {a1}", &[("a0", &req.line_label), ("a1", &if req.destination.trim().is_empty() { req.direction.clone() } else { req.destination.clone() })]);
+    match step {
+        Step::CheckAt(at) => put_alert(BusAlert { next_check: at, ..alert }),
+        Step::Notify(minutes) => {
+            remove_alert(&id);
+            let text = if minutes <= 0 {
+                f("{a0} is arriving at {a1} now.", &[("a0", &req.line_label), ("a1", &req.stop_name)])
+            } else if alert.live {
+                f("Leaves {a0} in {a1} min (live).", &[("a0", &req.stop_name), ("a1", &minutes)])
+            } else {
+                f("Leaves {a0} in {a1} min (timetable).", &[("a0", &req.stop_name), ("a1", &minutes)])
+            };
+            notify(&nid, &title, &text, gio::NotificationPriority::Urgent, "", false);
+        }
+        Step::Cancelled => {
+            remove_alert(&id);
+            notify(&nid, &title, &f("{a0} to {a1} is cancelled.", &[("a0", &req.line_label), ("a1", &req.destination)]), gio::NotificationPriority::Urgent, "", false);
+        }
+        Step::Left => {
+            remove_alert(&id);
+            notify(&nid, &title, &f("{a0} has left {a1}.", &[("a0", &req.line_label), ("a1", &req.stop_name)]), gio::NotificationPriority::Low, "", false);
+        }
+        Step::Lost => {
+            remove_alert(&id);
+            notify(&nid, &title, &f("Couldn't find {a0} at {a1} any more, so the alert stopped.", &[("a0", &req.line_label), ("a1", &req.stop_name)]), gio::NotificationPriority::Low, "", false);
+        }
+    }
+}
+
+/// One look at an alert that's due: refresh its departure and decide.
+async fn check_alert(alert: BusAlert) {
+    let req = alert.request.clone();
+    if apikey::current().is_none() {
+        // Locked, and LijnCtrl was restarted since the alert was set: the last known time stands.
+        apply_step(alert.clone(), timing::next(time::now(), req.minutes_before, alert.departure_sec, false));
+        return;
+    }
+    let stop = StopKey::new(req.entity.clone(), req.stop.clone());
+    let list = rt::run(async move { tokio::time::timeout(std::time::Duration::from_secs(15), crate::repo::upcoming(&stop, 30)).await.ok().and_then(|r| r.ok()) }).await;
+    let now = time::now();
+    let Some(list) = list else {
+        apply_step(alert.clone(), timing::when_no_data(now, req.minutes_before, alert.departure_sec));
+        return;
+    };
+    let line = LineKey::new(req.entity.clone(), req.line.clone());
+    let d = list.iter().find(|d| d.line_key().as_ref() == Some(&line) && d.trip.as_deref() == Some(req.trip.as_str()) && d.direction.as_deref().is_none_or(|x| x == req.direction));
+    match d {
+        None => {
+            let (step, misses) = timing::when_missing(now, req.minutes_before, alert.departure_sec, alert.misses);
+            apply_step(BusAlert { misses, ..alert }, step);
+        }
+        Some(d) => {
+            let fresh = BusAlert { departure_sec: d.time(), live: d.live, misses: 0, ..alert };
+            apply_step(fresh, timing::next(now, req.minutes_before, d.time(), d.cancelled));
+        }
+    }
+}
+
+/// Every 15 seconds: alerts that are due get their look (one at a time).
+fn tick() {
+    if CHECKING.with(|c| c.get()) {
+        return;
+    }
+    let now = time::now();
+    let due: Vec<BusAlert> = all_alerts().into_iter().filter(|a| a.next_check <= now).collect();
+    if due.is_empty() {
+        return;
+    }
+    CHECKING.with(|c| c.set(true));
+    rt::spawn_local(async move {
+        for a in due {
+            check_alert(a).await;
+        }
+        CHECKING.with(|c| c.set(false));
+        changed();
+    });
+}
+
+// ---------------------------------------------------------------- disruption alerts
+
+fn stop_source(stop: &str) -> String {
+    format!("s:{stop}:")
+}
+fn line_source(line: &str) -> String {
+    format!("l:{line}:")
+}
+
+/// A stable short hash of a disruption's text (Kotlin's String.hashCode()).
+fn hash_code(s: &str) -> i32 {
+    s.encode_utf16().fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(c as i32))
+}
+
+/// What to remember after a look: everything found, plus what was already remembered for the stops
+/// and lines whose request failed this time. None when nothing worked at all.
+fn next_seen(previous: &[String], found: &HashSet<String>, failed: &HashSet<String>, any_ok: bool) -> Option<Vec<String>> {
+    if !any_ok {
+        return None;
+    }
+    let mut out: Vec<String> = found.iter().cloned().collect();
+    out.extend(previous.iter().filter(|id| failed.iter().any(|f| id.starts_with(f.as_str()))).cloned());
+    out.sort();
+    out.dedup();
+    Some(out)
+}
+
+/// Looks once. The first look after turning alerts on only remembers what's already going on.
+pub fn check_disruptions(quiet: bool) {
+    let Some(key) = apikey::get(apikey::Which::Api) else { return };
+    if saved::state() != saved::State::Ready {
+        return;
+    }
+    let language = prefs::load().message_language_key().to_string();
+    let data = saved::get();
+    rt::spawn_local(async move {
+        let stops = data.stops.clone();
+        let lines = data.lines.clone();
+        let (found, failed, any_ok) = rt::run(async move {
+            let _ = key;
+            let mut found: Vec<(String, (String, String))> = vec![];
+            let mut failed = HashSet::new();
+            let mut any_ok = false;
+            for s in &stops {
+                let source = stop_source(&s.key().to_string());
+                let mut list = vec![];
+                for r in [delijn::stop_disruptions(&s.key()).await, delijn::stop_diversions(&s.key()).await] {
+                    match r {
+                        Ok(l) => {
+                            any_ok = true;
+                            list.extend(l);
+                        }
+                        Err(_) => {
+                            failed.insert(source.clone());
+                        }
+                    }
+                }
+                for d in list {
+                    let l = departures::localized(&d, &language);
+                    let id = format!("{source}{}", hash_code(&(l.title.clone() + &l.text)));
+                    if !found.iter().any(|(x, _)| *x == id) {
+                        let text = [l.title, l.text].into_iter().filter(|x| !x.trim().is_empty()).collect::<Vec<_>>().join("\n");
+                        found.push((id, (s.title(), text)));
+                    }
+                }
+            }
+            for sl in &lines {
+                let key = sl.key();
+                let source = line_source(&key.to_string());
+                let dirs = match delijn::line_directions(&key).await {
+                    Ok(d) => {
+                        any_ok = true;
+                        d
+                    }
+                    Err(_) => {
+                        failed.insert(source.clone());
+                        vec![]
+                    }
+                };
+                let mut names: Vec<String> = dirs.into_iter().filter_map(|d| d.direction).collect();
+                names.dedup();
+                for dir in names {
+                    match delijn::line_disruptions(&key, &dir).await {
+                        Ok(list) => {
+                            any_ok = true;
+                            for d in list {
+                                let l = departures::localized(&d, &language);
+                                let id = format!("{source}{}", hash_code(&(l.title.clone() + &l.text)));
+                                if !found.iter().any(|(x, _)| *x == id) {
+                                    let text = [l.title, l.text].into_iter().filter(|x| !x.trim().is_empty()).collect::<Vec<_>>().join("\n");
+                                    found.push((id, (f("Line {a0}", &[("a0", &sl.public_number)]), text)));
+                                }
+                            }
+                        }
+                        Err(_) => {
+                            failed.insert(source.clone());
+                        }
+                    }
+                }
+            }
+            (found, failed, any_ok)
+        })
+        .await;
+        let seen = saved::get().seen;
+        let ids: HashSet<String> = found.iter().map(|(i, _)| i.clone()).collect();
+        let Some(next) = next_seen(&seen, &ids, &failed, any_ok || (data.stops.is_empty() && data.lines.is_empty())) else { return };
+        let new: Vec<_> = found.into_iter().filter(|(i, _)| !seen.contains(i)).collect();
+        if next != seen {
+            saved::update(|d| d.seen = next);
+        }
+        if quiet {
+            return;
+        }
+        for (id, (place, text)) in new.into_iter().take(5) {
+            notify(&format!("disruption:{id}"), &f("Disruption: {a0}", &[("a0", &place)]), &text, gio::NotificationPriority::Normal, "", false);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- trip guidance
+
+/// One part of a guided journey.
+#[derive(Clone, Debug)]
+struct GuideLeg {
+    walk: bool,
+    mode: LegMode,
+    from_name: String,
+    to_name: String,
+    start: i64,
+    end: i64,
+    scheduled_start: Option<i64>,
+    badge: Option<String>,
+    headsign: Option<String>,
+    line: Option<LineKey>,
+    trip: Option<String>,
+    from: Option<StopKey>,
+    to: Option<StopKey>,
+    to_point: Option<(f64, f64)>,
+    track: Option<String>,
+}
+
+struct Guide {
+    legs: Vec<GuideLeg>,
+    dep_live: RefCell<HashMap<usize, i64>>,
+    arr_live: RefCell<HashMap<usize, i64>>,
+    matched: RefCell<HashMap<usize, Departure>>,
+    fired: RefCell<HashSet<String>>,
+    started: i64,
+    stopped: Cell<bool>,
+}
+
+struct Moment {
+    id: String,
+    at: i64,
+    title: String,
+    text: String,
+}
+
+const GUIDE_MAX_S: i64 = 4 * 60 * 60;
+/// The vehicle counts as nearly at your stop within this distance.
+const NEAR_M: f64 = 450.0;
+
+pub fn guide_running() -> bool {
+    GUIDE.with(|g| g.borrow().as_ref().is_some_and(|g| !g.stopped.get()))
+}
+
+/// Starts trip guidance for `j`: one notification that says what's next, with alerts.
+pub fn start_guide(j: &Journey) {
+    stop_guide_quiet();
+    if apikey::current().is_none() {
+        return;
+    }
+    apikey::keep_copies();
+    let legs = j
+        .legs
+        .iter()
+        .map(|l| GuideLeg {
+            walk: l.is_walk(),
+            mode: l.mode,
+            from_name: l.from_name.clone(),
+            to_name: l.to_name.clone(),
+            start: l.start,
+            end: l.end,
+            scheduled_start: l.scheduled_start,
+            badge: l.badge.clone(),
+            headsign: l.headsign.clone(),
+            line: l.line.clone(),
+            trip: l.trip.clone(),
+            from: l.from_stop.clone(),
+            to: l.to_stop.clone(),
+            to_point: l.path.last().map(|p| (p.lat, p.lon)),
+            track: l.track.clone(),
+        })
+        .collect::<Vec<_>>();
+    let destination = legs.last().map(|l| l.to_name.clone()).unwrap_or_default();
+    let g = Rc::new(Guide {
+        legs,
+        dep_live: RefCell::new(HashMap::new()),
+        arr_live: RefCell::new(HashMap::new()),
+        matched: RefCell::new(HashMap::new()),
+        fired: RefCell::new(HashSet::new()),
+        started: time::now(),
+        stopped: Cell::new(false),
+    });
+    GUIDE.with(|x| x.replace(Some(g.clone())));
+    notify("guide", &f("Trip to {a0}", &[("a0", &destination)]), t("Getting live times…"), gio::NotificationPriority::Normal, "", true);
+    changed();
+    rt::spawn_local(async move { run_guide(g).await });
+}
+
+fn stop_guide_quiet() {
+    if let Some(g) = GUIDE.with(|x| x.borrow_mut().take()) {
+        g.stopped.set(true);
+    }
+    if let Some(app) = app() {
+        app.withdraw_notification("guide");
+    }
+}
+
+/// Stops trip guidance (the notification's Stop button, or the route page).
+pub fn stop_guide() {
+    stop_guide_quiet();
+    if all_alerts().is_empty() {
+        apikey::forget_copies();
+    }
+    changed();
+}
+
+fn finish_guide(destination: &str, text: &str) {
+    stop_guide_quiet();
+    notify("guide-done", &f("Trip to {a0}", &[("a0", &destination)]), text, gio::NotificationPriority::Normal, "", false);
+    if all_alerts().is_empty() {
+        apikey::forget_copies();
+    }
+    changed();
+}
+
+fn ride_noun(mode: LegMode, badge: &str) -> String {
+    match mode {
+        LegMode::Tram => f("Tram {a0}", &[("a0", &badge)]),
+        LegMode::Train => f("Train {a0}", &[("a0", &badge)]),
+        LegMode::Metro => f("Metro {a0}", &[("a0", &badge)]),
+        _ => f("Bus {a0}", &[("a0", &badge)]),
+    }
+}
+
+fn moments(g: &Guide) -> Vec<Moment> {
+    let dep = g.dep_live.borrow();
+    let arr = g.arr_live.borrow();
+    let mut out = vec![];
+    let Some(first_ride) = g.legs.iter().position(|l| !l.walk) else { return out };
+    let first = &g.legs[first_ride];
+    let dep0 = dep.get(&first_ride).copied().unwrap_or(first.start);
+    let walk_before: i64 = g.legs[..first_ride].iter().map(|l| l.end - l.start).sum();
+    if walk_before > 0 {
+        out.push(Moment {
+            id: "leave".into(),
+            at: dep0 - walk_before - 60,
+            title: t("Time to leave").into(),
+            text: f("Leave now to walk to {a0} ({a1} min).", &[("a0", &first.from_name), ("a1", &(walk_before / 60))]),
+        });
+    }
+    for (i, l) in g.legs.iter().enumerate() {
+        if l.walk {
+            continue;
+        }
+        let what = l.badge.as_deref().map(|b| ride_noun(l.mode, b)).unwrap_or_else(|| t("Your ride").into());
+        let d = dep.get(&i).copied().unwrap_or(l.start);
+        let a = arr.get(&i).copied().unwrap_or(l.end);
+        let toward = l.headsign.as_deref().map(|h| format!(" {}", f("to {a0}", &[("a0", &h)]))).unwrap_or_default();
+        let platform = l.track.as_deref().map(|tr| format!(" · {}", f("Platform {a0}", &[("a0", &tr)]))).unwrap_or_default();
+        out.push(Moment {
+            id: format!("board-{i}"),
+            at: d - 120,
+            title: f("{a0} is coming", &[("a0", &format!("{what}{toward}"))]),
+            text: f("{a0} arrives at {a1} in about 2 minutes.", &[("a0", &what), ("a1", &l.from_name)]) + &platform,
+        });
+        out.push(Moment {
+            id: format!("alight-{i}"),
+            at: a - 120,
+            title: f("Get off at {a0}", &[("a0", &l.to_name)]),
+            text: f("Get ready: you get off at {a0} in about 2 minutes.", &[("a0", &l.to_name)]),
+        });
+    }
+    out.sort_by_key(|m| m.at);
+    out
+}
+
+/// The departure that is this ride: the same trip when known, else the same line number around the planned time.
+fn same_ride(d: &Departure, l: &GuideLeg, planned: i64) -> bool {
+    if let (Some(trip), Some(line)) = (&l.trip, &l.line) {
+        return d.trip.as_deref() == Some(trip.as_str()) && d.line.as_deref() == Some(line.line.as_str());
+    }
+    let number = d.line_key().map(|k| crate::data::lines::get(&k).map(|i| i.public_number).unwrap_or(k.line));
+    match (number, &l.badge) {
+        (Some(n), Some(b)) => n.eq_ignore_ascii_case(b) && (d.scheduled - planned).abs() <= 180,
+        _ => false,
+    }
+}
+
+async fn refresh_ride(g: &Guide, i: usize) {
+    let l = g.legs[i].clone();
+    let Some(from) = l.from.clone() else { return };
+    let planned = l.scheduled_start.unwrap_or(l.start);
+    let now = time::now();
+    if g.dep_live.borrow().get(&i).copied().unwrap_or(l.start) > now - 120 {
+        let f2 = from.clone();
+        let list = rt::run(async move {
+            let list = crate::repo::upcoming(&f2, 30).await.unwrap_or_default();
+            crate::data::lines::ensure(list.iter().filter_map(|d| d.line_key()).collect()).await;
+            list
+        })
+        .await;
+        if let Some(d) = list.iter().find(|d| same_ride(d, &l, planned)) {
+            g.matched.borrow_mut().insert(i, d.clone());
+            g.dep_live.borrow_mut().insert(i, d.time());
+        }
+    }
+    let m = g.matched.borrow().get(&i).cloned();
+    if let (Some(m), Some(to)) = (m, l.to.clone()) {
+        let list = rt::run(async move { crate::repo::upcoming(&to, 30).await.unwrap_or_default() }).await;
+        match list.iter().find(|d| d.line == m.line && d.trip == m.trip) {
+            Some(d) => {
+                g.arr_live.borrow_mut().insert(i, d.time());
+            }
+            None => {
+                let delay = g.dep_live.borrow().get(&i).copied().unwrap_or(l.start) - l.start;
+                g.arr_live.borrow_mut().insert(i, l.end + delay);
+            }
+        }
+    }
+}
+
+async fn run_guide(g: Rc<Guide>) {
+    let destination = g.legs.last().map(|l| l.to_name.clone()).unwrap_or_default();
+    let rides: Vec<usize> = g.legs.iter().enumerate().filter(|(_, l)| !l.walk).map(|(i, _)| i).collect();
+    while !g.stopped.get() && time::now() - g.started < GUIDE_MAX_S {
+        let now = time::now();
+        let current = rides.iter().copied().find(|i| g.arr_live.borrow().get(i).copied().unwrap_or(g.legs[*i].end) > now - 60);
+        if current.is_none() {
+            let last_end = g.legs.last().map(|l| l.end).unwrap_or(now);
+            if now > last_end - 60 || rides.is_empty() {
+                finish_guide(&destination, &f("You've arrived at {a0}. Trip guidance stopped.", &[("a0", &destination)]));
+                return;
+            }
+        }
+        if let Some(i) = current {
+            refresh_ride(&g, i).await;
+            if g.stopped.get() {
+                return;
+            }
+        }
+        let ms = moments(&g);
+        // "Get off soon" a little early when the vehicle itself is seen close to your stop.
+        if let Some(i) = current {
+            let l = g.legs[i].clone();
+            let dep = g.dep_live.borrow().get(&i).copied().unwrap_or(l.start);
+            let id = format!("alight-{i}");
+            if gtfs::has_key() && now > dep && !g.fired.borrow().contains(&id) {
+                if let (Some((lat, lon)), Some(to)) = (l.to_point, l.to.clone()) {
+                    let arr = g.arr_live.borrow().get(&i).copied().unwrap_or(l.end);
+                    let trip = g.matched.borrow().get(&i).and_then(|m| m.trip.clone()).or(l.trip.clone());
+                    let target = LiveTarget { stops: HashMap::from([(to.number.clone(), arr)]), trip_number: trip };
+                    let fix = rt::run(async move { gtfs::locate(vec![target]).await.ok().and_then(|v| v.into_iter().next().flatten()) }).await;
+                    if let Some(fx) = fix {
+                        if distance_metres(fx.lat, fx.lon, lat, lon) < NEAR_M {
+                            g.fired.borrow_mut().insert(id);
+                            notify("guide-alert", &f("Get off at {a0}", &[("a0", &l.to_name)]), &f("Your stop is next: get off at {a0}.", &[("a0", &l.to_name)]), gio::NotificationPriority::Urgent, "", false);
+                        }
+                    }
+                }
+            }
+        }
+        if g.stopped.get() {
+            return;
+        }
+        let now = time::now();
+        for m in ms.iter().filter(|m| m.at <= now) {
+            if g.fired.borrow_mut().insert(m.id.clone()) && m.at > now - 180 {
+                notify("guide-alert", &m.title, &m.text, gio::NotificationPriority::Urgent, "", false);
+            }
+        }
+        let next = ms.iter().find(|m| m.at > now && !g.fired.borrow().contains(&m.id));
+        let status = match next {
+            Some(m) => f("Next: {a0}, in {a1} min", &[("a0", &m.title), ("a1", &((m.at - now + 59).div_euclid(60)))]),
+            None => f("Almost at {a0}", &[("a0", &destination)]),
+        };
+        notify("guide", &f("Trip to {a0}", &[("a0", &destination)]), &status, gio::NotificationPriority::Normal, "", true);
+        let soon = next.is_some_and(|m| m.at - now < 240);
+        glib::timeout_future_seconds(if soon { 15 } else { 30 }).await;
+    }
+    if !g.stopped.get() {
+        finish_guide(&destination, t("Stopped watching after three hours."));
+    }
+}
+
+// ---------------------------------------------------------------- staying alive
+
+/// Whether LijnCtrl keeps running with the window closed: a bus alert is set, guidance runs, or
+/// disruption alerts are on.
+pub fn keeps_running() -> bool {
+    !all_alerts().is_empty() || guide_running() || prefs::load().disruption_alerts
+}
+
+/// Holds the app while it has work, starts it at login while alerts wait, and runs the half-hourly
+/// disruption check.
+pub fn apply() {
+    let Some(app) = app() else { return };
+    let p = prefs::load();
+    let keep = keeps_running();
+    HELD.with(|h| {
+        let mut h = h.borrow_mut();
+        if keep && h.is_none() {
+            *h = Some(app.hold());
+        } else if !keep {
+            *h = None;
+        }
+    });
+    let timer_on = DISRUPTION_TIMER.with(|t| t.borrow().is_some());
+    if p.disruption_alerts && !timer_on {
+        let id = glib::timeout_add_seconds_local(30 * 60, || {
+            check_disruptions(false);
+            glib::ControlFlow::Continue
+        });
+        DISRUPTION_TIMER.with(|t| t.replace(Some(id)));
+    } else if !p.disruption_alerts && timer_on {
+        if let Some(id) = DISRUPTION_TIMER.with(|t| t.borrow_mut().take()) {
+            id.remove();
+        }
+    }
+    set_autostart(p.disruption_alerts || !all_alerts().is_empty());
+}
+
+fn set_autostart(on: bool) {
+    let dir = glib::user_config_dir().join("autostart");
+    let file = dir.join("com.vknxworks.LijnCtrl.Background.desktop");
+    if !on {
+        let _ = std::fs::remove_file(file);
+        return;
+    }
+    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "lijnctrl".into());
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts\nExec={exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
+}
+
+/// Called once at start-up.
+pub fn start(app: &adw::Application) {
+    APP.with(|a| a.replace(Some(app.clone())));
+    let stop = gio::SimpleAction::new("guide-stop", None);
+    stop.connect_activate(|_, _| stop_guide());
+    app.add_action(&stop);
+    glib::timeout_add_seconds_local(15, || {
+        tick();
+        glib::ControlFlow::Continue
+    });
+    apply();
+    tick();
+    if prefs::load().disruption_alerts && !lock::enabled() {
+        glib::timeout_add_seconds_local_once(20, || check_disruptions(false));
+    }
+}

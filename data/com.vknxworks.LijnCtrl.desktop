@@ -1,0 +1,27 @@
+[Desktop Entry]
+Type=Application
+Name=LijnCtrl
+GenericName=Bus and tram departures
+Comment=Live De Lijn bus and tram departures for your stops
+Exec=lijnctrl
+Icon=com.vknxworks.LijnCtrl
+Terminal=false
+Categories=Utility;Maps;GTK;
+Keywords=De Lijn;bus;tram;departures;stops;route;planner;Transitous;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=go-home;go-to-work;
+
+[Desktop Action go-home]
+Name=Go home
+Name[nl]=Naar huis
+Name[fr]=Rentrer
+Name[de]=Nach Hause
+Exec=lijnctrl --go-home
+
+[Desktop Action go-to-work]
+Name=Go to work
+Name[nl]=Naar het werk
+Name[fr]=Aller au travail
+Name[de]=Zur Arbeit
+Exec=lijnctrl --go-to-work

@@ -1,0 +1,363 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Everything LijnCtrl remembers about where you travel (SavedData.kt, Favourites.kt, PlanHistory.kt):
+//! saved stops and lines, the lines you chose to see per stop, recent routes, Home and Work, and which
+//! disruptions you were already told about. Kept only on this phone, in one file encrypted with the
+//! data key (saved.json, see sealed.rs).
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::api::delijn::{LineKey, StopKey};
+use crate::api::transitous::PlanPoint;
+use crate::data::{prefs, sealed};
+
+/// A stop saved on the Stops tab.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct SavedStop {
+    pub entity: String,
+    pub number: String,
+    pub name: String,
+    #[serde(default)]
+    pub municipality: Option<String>,
+    /// Your own name for it ("Home", "Work"), shown instead of the stop's name.
+    #[serde(default)]
+    pub nickname: Option<String>,
+}
+
+impl SavedStop {
+    pub fn key(&self) -> StopKey {
+        StopKey::new(self.entity.clone(), self.number.clone())
+    }
+    pub fn title(&self) -> String {
+        self.nickname.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| self.name.clone())
+    }
+}
+
+/// A line saved on the Stops tab.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedLine {
+    pub entity: String,
+    pub line: String,
+    pub public_number: String,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
+impl SavedLine {
+    pub fn key(&self) -> LineKey {
+        LineKey::new(self.entity.clone(), self.line.clone())
+    }
+}
+
+/// One end of a remembered route. "My location" is kept as just that, never as a position.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedPoint {
+    pub name: String,
+    #[serde(default)]
+    pub latitude: f64,
+    #[serde(default)]
+    pub longitude: f64,
+    #[serde(default)]
+    pub stop_entity: Option<String>,
+    #[serde(default)]
+    pub stop_number: Option<String>,
+    #[serde(default)]
+    pub detail: Option<String>,
+    #[serde(default)]
+    pub is_my_location: bool,
+}
+
+impl SavedPoint {
+    pub fn to_point(&self) -> PlanPoint {
+        if self.is_my_location {
+            return PlanPoint::my_location();
+        }
+        let stop = match (&self.stop_entity, &self.stop_number) {
+            (Some(e), Some(n)) => Some(StopKey::new(e.clone(), n.clone())),
+            _ => None,
+        };
+        PlanPoint::at(&self.name, self.latitude, self.longitude, stop, self.detail.clone())
+    }
+    pub fn of(p: &PlanPoint) -> Self {
+        Self {
+            name: p.name.clone(),
+            latitude: if p.is_my_location { 0.0 } else { p.lat },
+            longitude: if p.is_my_location { 0.0 } else { p.lon },
+            stop_entity: p.stop.as_ref().map(|s| s.entity.clone()),
+            stop_number: p.stop.as_ref().map(|s| s.number.clone()),
+            detail: p.detail.clone(),
+            is_my_location: p.is_my_location,
+        }
+    }
+    /// Same place, whatever the name: the stop, the position (to about 10 m), or "my location".
+    pub fn identity(&self) -> String {
+        if self.is_my_location {
+            "me".into()
+        } else if let Some(n) = &self.stop_number {
+            format!("stop:{}/{n}", self.stop_entity.as_deref().unwrap_or(""))
+        } else {
+            format!("at:{:.4},{:.4}", self.latitude, self.longitude)
+        }
+    }
+}
+
+/// A route you planned: from, to, and when you last planned it (ms).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanHistoryEntry {
+    pub from: SavedPoint,
+    pub to: SavedPoint,
+    pub planned_at: i64,
+}
+
+impl PlanHistoryEntry {
+    pub fn key(&self) -> String {
+        format!("{}>{}", self.from.identity(), self.to.identity())
+    }
+}
+
+pub const HISTORY_MAX: usize = 15;
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct SavedData {
+    pub stops: Vec<SavedStop>,
+    pub lines: Vec<SavedLine>,
+    /// Stop ("entity_number") to the lines shown there ("entity_line"), sorted.
+    pub filters: BTreeMap<String, Vec<String>>,
+    /// Recent routes, newest first.
+    pub history: Vec<PlanHistoryEntry>,
+    pub home: Option<SavedPoint>,
+    pub work: Option<SavedPoint>,
+    /// Disruptions already notified about.
+    pub seen: Vec<String>,
+}
+
+impl SavedData {
+    pub fn is_saved(&self, stop: &StopKey) -> bool {
+        self.stops.iter().any(|s| &s.key() == stop)
+    }
+    pub fn filter(&self, stop: &StopKey) -> Vec<String> {
+        self.filters.get(&stop.to_string()).cloned().unwrap_or_default()
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum State {
+    Ready,
+    /// The file is sealed and the key that opens it is missing or doesn't match.
+    Unreadable,
+}
+
+static DATA: Mutex<Option<SavedData>> = Mutex::new(None);
+static STATE: Mutex<State> = Mutex::new(State::Ready);
+
+thread_local! {
+    static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Rc<dyn Fn()>)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn path() -> std::path::PathBuf {
+    prefs::dir().join("saved.json")
+}
+
+/// Reads the file (again). Call at start and for "Try again".
+pub fn load() -> State {
+    let (data, state) = match sealed::read(&path()) {
+        Ok(Some(b)) => match serde_json::from_slice::<SavedData>(&b) {
+            Ok(d) => {
+                // A file from before encryption is replaced by its encrypted copy.
+                if !sealed::is_sealed(&std::fs::read(path()).unwrap_or_default()) {
+                    sealed::write(&path(), &b);
+                }
+                (d, State::Ready)
+            }
+            Err(_) => (SavedData::default(), State::Unreadable),
+        },
+        Ok(None) => (SavedData::default(), State::Ready),
+        Err(()) => (SavedData::default(), State::Unreadable),
+    };
+    *DATA.lock().unwrap() = Some(data);
+    *STATE.lock().unwrap() = state;
+    state
+}
+
+pub fn state() -> State {
+    *STATE.lock().unwrap()
+}
+
+/// "Start empty": the unreadable file is kept aside, not deleted.
+pub fn start_empty() {
+    let p = path();
+    let _ = std::fs::rename(&p, p.with_extension(format!("unreadable-{}", crate::time::now())));
+    *DATA.lock().unwrap() = Some(SavedData::default());
+    *STATE.lock().unwrap() = State::Ready;
+}
+
+/// The saved data right now (any thread).
+pub fn get() -> SavedData {
+    DATA.lock().unwrap().clone().unwrap_or_default()
+}
+
+/// Changes the saved data and writes it. Nothing is written while the file can't be opened.
+pub fn update(f: impl FnOnce(&mut SavedData)) -> bool {
+    if state() == State::Unreadable {
+        return false;
+    }
+    let next = {
+        let mut g = DATA.lock().unwrap();
+        let d = g.get_or_insert_with(SavedData::default);
+        let before = d.clone();
+        f(d);
+        if *d == before {
+            return true;
+        }
+        d.clone()
+    };
+    let ok = serde_json::to_vec(&next).map(|j| sealed::write(&path(), &j)).unwrap_or(false);
+    notify();
+    ok
+}
+
+fn notify() {
+    let list: Vec<_> = WATCHERS.with(|w| {
+        let mut w = w.borrow_mut();
+        w.retain(|(r, _)| r.upgrade().is_some());
+        w.iter().map(|(_, f)| f.clone()).collect()
+    });
+    for f in list {
+        f();
+    }
+}
+
+/// Calls `f` after every change while `owner` is alive (main thread).
+pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    use gtk::prelude::*;
+    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
+    WATCHERS.with(|w| w.borrow_mut().push((weak, std::rc::Rc::new(f))));
+}
+
+// ---------------------------------------------------------------- favourites
+
+pub fn toggle_stop(stop: SavedStop) {
+    update(|d| {
+        if d.stops.iter().any(|s| s.key() == stop.key()) {
+            d.stops.retain(|s| s.key() != stop.key());
+        } else {
+            d.stops.push(stop);
+        }
+    });
+}
+
+pub fn remove_stop(stop: &StopKey) {
+    update(|d| d.stops.retain(|s| &s.key() != stop));
+}
+
+pub fn rename_stop(stop: &StopKey, nickname: &str) {
+    let n = nickname.trim().to_string();
+    update(|d| {
+        for s in d.stops.iter_mut().filter(|s| &s.key() == stop) {
+            s.nickname = if n.is_empty() { None } else { Some(n.clone()) };
+        }
+    });
+}
+
+/// Moves a stop one place up (-1) or down (+1).
+pub fn move_stop(stop: &StopKey, by: i64) {
+    update(|d| {
+        let Some(i) = d.stops.iter().position(|s| &s.key() == stop) else { return };
+        let j = i as i64 + by;
+        if j < 0 || j as usize >= d.stops.len() {
+            return;
+        }
+        let s = d.stops.remove(i);
+        d.stops.insert(j as usize, s);
+    });
+}
+
+/// Keeps the stop's name up to date with what De Lijn calls it now.
+pub fn refresh_name(stop: &StopKey, name: Option<&str>, municipality: Option<&str>) {
+    let Some(name) = name.filter(|n| !n.trim().is_empty()) else { return };
+    let d = get();
+    if !d.stops.iter().any(|s| &s.key() == stop && (s.name != name || municipality.is_some_and(|m| s.municipality.as_deref() != Some(m)))) {
+        return;
+    }
+    update(|d| {
+        for s in d.stops.iter_mut().filter(|s| &s.key() == stop) {
+            s.name = name.to_string();
+            if let Some(m) = municipality {
+                s.municipality = Some(m.to_string());
+            }
+        }
+    });
+}
+
+pub fn toggle_line(line: SavedLine) {
+    update(|d| {
+        if d.lines.iter().any(|l| l.key() == line.key()) {
+            d.lines.retain(|l| l.key() != line.key());
+        } else {
+            d.lines.push(line);
+        }
+    });
+}
+
+/// Shows only `lines` at `stop`; empty shows every line again.
+pub fn set_filter(stop: &StopKey, lines: Vec<String>) {
+    let mut lines = lines;
+    lines.sort();
+    lines.dedup();
+    update(|d| {
+        if lines.is_empty() {
+            d.filters.remove(&stop.to_string());
+        } else {
+            d.filters.insert(stop.to_string(), lines);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- routes and places
+
+/// Puts the route at the top of the history, keeping the newest HISTORY_MAX.
+pub fn add_history(from: &PlanPoint, to: &PlanPoint) {
+    let e = PlanHistoryEntry { from: SavedPoint::of(from), to: SavedPoint::of(to), planned_at: crate::time::now_ms() };
+    update(|d| {
+        d.history.retain(|h| h.key() != e.key());
+        d.history.insert(0, e);
+        d.history.truncate(HISTORY_MAX);
+    });
+}
+
+pub fn remove_history(key: &str) {
+    update(|d| d.history.retain(|h| h.key() != key));
+}
+
+pub fn clear_history() {
+    update(|d| d.history.clear());
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Slot {
+    Home,
+    Work,
+}
+
+pub fn place(slot: Slot) -> Option<SavedPoint> {
+    let d = get();
+    match slot {
+        Slot::Home => d.home,
+        Slot::Work => d.work,
+    }
+}
+
+pub fn set_place(slot: Slot, point: Option<&PlanPoint>) {
+    let saved = point.filter(|p| !p.is_my_location).map(SavedPoint::of);
+    update(|d| match slot {
+        Slot::Home => d.home = saved,
+        Slot::Work => d.work = saved,
+    });
+}

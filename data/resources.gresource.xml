@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/LijnCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="theme-light.css">theme-light.css</file>
+    <file alias="theme-dark.css">theme-dark.css</file>
+    <file alias="icons/scalable/actions/lijn-bell-active-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-bell-active-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-bell-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-bell-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-bus-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-bus-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-campaign-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-campaign-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-city-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-city-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-departures-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-departures-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-directions-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-directions-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-filter-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-filter-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-flag-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-flag-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-key-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-key-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-map-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-map-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-navigation-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-navigation-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-near-me-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-near-me-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-open-full-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-open-full-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-origin-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-origin-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-person-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-person-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-share-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-share-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-signpost-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-signpost-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-swap-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-swap-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-train-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-train-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-tram-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-tram-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-walk-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-walk-symbolic.svg</file>
+    <file alias="icons/scalable/actions/lijn-work-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-work-symbolic.svg</file>
+  </gresource>
+</gresources>

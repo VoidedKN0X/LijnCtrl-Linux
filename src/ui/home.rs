@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Stops, Nearby, Plan and Search on the floating tab bar; the profile picture at the top right opens
+//! You (AppRoot.kt, TabTitle in Ui.kt).
+
+use std::cell::RefCell;
+
+use adw::prelude::*;
+
+use crate::i18n::t;
+use crate::ui::window::Window;
+
+thread_local! {
+    /// A launch request (Go home / Go to work) waiting for the tabs to be shown.
+    static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// The profile picture, top right on every tab: a 44px square with an accent badge while the key is set.
+fn avatar(win: &Window) -> gtk::Widget {
+    let b = gtk::Button::builder().icon_name("lijn-person-symbolic").tooltip_text(t("You")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+    let w = win.clone();
+    b.connect_clicked(move |_| crate::ui::you::open(&w));
+    let o = gtk::Overlay::new();
+    o.set_child(Some(&b));
+    let badge = gtk::Box::builder().css_classes(["avatar-badge"]).halign(gtk::Align::End).valign(gtk::Align::End).can_target(false).build();
+    badge.set_visible(crate::data::apikey::get(crate::data::apikey::Which::Api).is_some());
+    o.add_overlay(&badge);
+    o.set_valign(gtk::Align::Center);
+    o.upcast()
+}
+
+/// The top of a tab: "LijnCtrl" wordmark, optional buttons, the profile picture, then the tab's title.
+pub fn tab_header(win: &Window, title: &str, trailing: Option<&gtk::Widget>) -> gtk::Box {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    row.set_margin_start(18);
+    row.set_margin_end(18);
+    row.set_margin_top(12);
+    row.set_size_request(-1, 44);
+    let mark = gtk::Label::builder().label("LijnCtrl").css_classes(["ctrl-wordmark"]).xalign(0.0).hexpand(true).build();
+    row.append(&mark);
+    if let Some(tw) = trailing {
+        row.append(tw);
+    }
+    row.append(&avatar(win));
+    b.append(&row);
+    b.append(&crate::ui::widgets::tab_title(title));
+    b
+}
+
+pub fn page(win: &Window) -> adw::NavigationPage {
+    let stack = adw::ViewStack::new();
+    let tabs: [(&str, &str, &str); 4] = [
+        ("stops", t("Stops"), "non-starred-symbolic"),
+        ("nearby", t("Nearby"), "lijn-near-me-symbolic"),
+        ("plan", t("Plan"), "lijn-directions-symbolic"),
+        ("search", t("Search"), "system-search-symbolic"),
+    ];
+    for (name, title, icon) in tabs {
+        let content = match name {
+            "stops" => crate::ui::stops::tab(win),
+            "nearby" => crate::ui::nearby::tab(win),
+            "plan" => crate::ui::plan::tab(win),
+            _ => crate::ui::search::tab(win),
+        };
+        let tv = adw::ToolbarView::new();
+        tv.set_top_bar_style(adw::ToolbarStyle::Flat);
+        tv.set_content(Some(&content));
+        stack.add_titled_with_icon(&tv, Some(name), title, icon);
+    }
+    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    bar.append(&switcher);
+    let overlay = gtk::Overlay::new();
+    overlay.set_child(Some(&stack));
+    overlay.add_overlay(&bar);
+    win.set_tabs(Some(stack.clone()));
+    let tv = adw::ToolbarView::new();
+    let h = adw::HeaderBar::builder().show_title(false).build();
+    h.set_visible(false);
+    tv.add_top_bar(&h);
+    tv.set_content(Some(&overlay));
+    // Tablets and foldables: the tabs move to a header, the floating bar goes.
+    let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
+    wide.add_setter(&bar, "visible", Some(&false.to_value()));
+    wide.add_setter(&h, "visible", Some(&true.to_value()));
+    let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).build();
+    h.set_title_widget(Some(&top));
+    h.set_show_title(true);
+    win.widget().add_breakpoint(wide);
+    adw::NavigationPage::builder().title("LijnCtrl").tag("home").child(&tv).build()
+}
+
+/// "Go home" / "Go to work" from the app icon's menu: handled once the tabs are shown (after the
+/// lock screen and setup).
+pub fn request_launch(target: &str) {
+    PENDING.with(|p| p.replace(Some(target.to_string())));
+    if let Some(w) = Window::current() {
+        run_pending(&w);
+    }
+}
+
+/// A launch request waiting for the tabs (after the lock screen and setup).
+pub fn run_pending(win: &Window) {
+    if !win.is_home() || crate::data::lock::enabled_and_locked() {
+        return;
+    }
+    if let Some(target) = PENDING.with(|p| p.borrow_mut().take()) {
+        let w = win.clone();
+        gtk::glib::idle_add_local_once(move || crate::ui::open_target(&w, &target));
+    }
+}
+
+/// Runs what was waiting for the tabs: a launch request, and the test hooks.
+pub fn after_start(win: &Window) {
+    run_pending(win);
+    // For checking screens on a device: LIJNCTRL_TAB=plan, LIJNCTRL_PAGE=you|settings|stop/2/200553|…
+    if let Ok(t) = std::env::var("LIJNCTRL_TAB") {
+        win.select_tab(&t);
+    }
+    // Several, a few seconds apart: LIJNCTRL_PAGE=go/HOME,journey/0.
+    if let Ok(p) = std::env::var("LIJNCTRL_PAGE") {
+        for (i, target) in p.split(',').map(str::to_string).enumerate() {
+            let w = win.clone();
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(300 + 6000 * i as u64), move || crate::ui::open_target(&w, &target));
+        }
+    }
+}
