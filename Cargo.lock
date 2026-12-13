@@ -1272,7 +1272,7 @@ dependencies = [
 
 [[package]]
 name = "lijnctrl"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "aes-gcm",
  "anyhow",
