@@ -338,7 +338,7 @@ fn edit_filter(win: &Window, key: &StopKey, served: &[LineKey]) {
     let mut checks = vec![];
     for k in &keys {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let c = gtk::CheckButton::builder().active(current.is_empty() || current.contains(&k.to_string())).build();
+        let c = gtk::CheckButton::builder().active(current.is_empty() || current.contains(&k.to_string())).can_target(false).build();
         row.append(&c);
         row.append(&transit::key_badge(k, false, 40));
         let desc = lines::get(k).and_then(|i| i.description).unwrap_or_default();

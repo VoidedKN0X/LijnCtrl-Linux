@@ -111,7 +111,9 @@ vehicles); start LijnCtrl with `LIJNCTRL_TEST_BASE=http://127.0.0.1:8080` and th
 `test-key-123` (GTFS key `test-gtfs-456`). Other hooks: `LIJNCTRL_TAB=plan`,
 `LIJNCTRL_PAGE=settings` (or `you`, `stop/2/200553`, `line/2/4`, `trip/…`, `go/HOME`, several
 separated by commas), `LIJNCTRL_IMPORT=export.json`, `LIJNCTRL_SEARCH=gent`,
-`LIJNCTRL_FAKE_LOCATION=51.05,3.72`, `LIJNCTRL_TEST_KEY=…`, `LIJNCTRL_SHOW_MAP=1`.
+`LIJNCTRL_FAKE_LOCATION=51.05,3.72`, `LIJNCTRL_TEST_KEY=…` (and `LIJNCTRL_TEST_GTFS_KEY=…`),
+`LIJNCTRL_SHOW_MAP=1`, `LIJNCTRL_NEARBY_BOARD=1`, `LIJNCTRL_TEST_ALERT=2` (on a trip page),
+`LIJNCTRL_TEST_GUIDE=1` (on a route page) and `LIJNCTRL_CHECK_DISRUPTIONS=1`.
 
 License: GPL-3.0-only, like LijnCtrl. © VKNXWorks. LijnCtrl isn't made or endorsed by De Lijn;
 departures, stops and disruptions come from [De Lijn's open data](https://data.delijn.be/). Map data
