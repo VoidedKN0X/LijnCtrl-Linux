@@ -1,6 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! LijnCtrl for Linux phones: live De Lijn bus and tram departures for your stops, on GTK4/libadwaita.
 
+/// A test or debug hook from the environment (`<APP>_TAB`, …): only in builds with the
+/// `testhooks` feature; release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: ::std::result::Result<String, ::std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
+/// Forgets a test hook once it has been used (testhooks builds only).
+#[macro_export]
+macro_rules! unhook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        unsafe {
+            std::env::remove_var($name)
+        };
+    }};
+}
+
 mod alerts;
 mod api;
 mod data;
@@ -21,7 +45,7 @@ use gtk::gio;
 /// reads its keys. Use it with temporary XDG_CONFIG_HOME / XDG_DATA_HOME / XDG_CACHE_HOME.
 pub fn app_id() -> &'static str {
     static ID: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
-    ID.get_or_init(|| if std::env::var("LIJNCTRL_TEST").is_ok_and(|v| v == "1") { "com.vknxworks.LijnCtrl.Test" } else { "com.vknxworks.LijnCtrl" })
+    ID.get_or_init(|| if crate::hook!("LIJNCTRL_TEST").is_ok_and(|v| v == "1") { "com.vknxworks.LijnCtrl.Test" } else { "com.vknxworks.LijnCtrl" })
 }
 
 fn main() -> gtk::glib::ExitCode {

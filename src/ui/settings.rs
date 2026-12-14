@@ -71,6 +71,10 @@ fn fill(win: &Window, body: &gtk::Box) {
             crate::alerts::check_disruptions(true);
         }
     }));
+    g.add(&widgets::switch_row(t("Run in the background"), Some(t("Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.")), Some("lijn-departures-symbolic"), p.run_in_background, |v| {
+        prefs::update(|p| p.run_in_background = v);
+        crate::alerts::apply();
+    }));
     body.append(&g.root);
 
     let g = Group::new(Some(t("Live buses and trams"))).with_footer(t("Shows where your bus or tram is right now on the trip map and the route map, from De Lijn's live vehicle feed. This needs a second, free key from De Lijn: the GTFS Realtime subscription."));

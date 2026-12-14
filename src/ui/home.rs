@@ -58,7 +58,7 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
     let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::from_icon_name(icon_name);
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         inner.set_halign(gtk::Align::Center);
         inner.append(&img);
@@ -126,11 +126,8 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     overlay.add_overlay(&bar);
     // LIJNCTRL_TEST_FRAMES=12 (test instances): after 12 s, scrolls the visible tab for 4 s and prints
     // the frame times (with or without blur: CTRL_BLUR=0).
-    if crate::app_id().ends_with(".Test") {
-        if let Some(secs) = std::env::var("LIJNCTRL_TEST_FRAMES").ok().and_then(|v| v.parse().ok()) {
-            crate::ui::frametest::schedule(&stack, secs);
-        }
-    }
+    #[cfg(feature = "testhooks")]
+    crate::ui::frametest::schedule(&stack, "LIJNCTRL_TEST_FRAMES");
     win.set_tabs(Some(stack.clone()));
     let tv = adw::ToolbarView::new();
     let h = adw::HeaderBar::builder().show_title(false).build();
@@ -172,11 +169,11 @@ pub fn run_pending(win: &Window) {
 pub fn after_start(win: &Window) {
     run_pending(win);
     // For checking screens on a device: LIJNCTRL_TAB=plan, LIJNCTRL_PAGE=you|settings|stop/2/200553|…
-    if let Ok(t) = std::env::var("LIJNCTRL_TAB") {
+    if let Ok(t) = crate::hook!("LIJNCTRL_TAB") {
         win.select_tab(&t);
     }
     // Several, a few seconds apart: LIJNCTRL_PAGE=go/HOME,journey/0.
-    if let Ok(p) = std::env::var("LIJNCTRL_PAGE") {
+    if let Ok(p) = crate::hook!("LIJNCTRL_PAGE") {
         for (i, target) in p.split(',').map(str::to_string).enumerate() {
             let w = win.clone();
             gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(300 + 6000 * i as u64), move || crate::ui::open_target(&w, &target));

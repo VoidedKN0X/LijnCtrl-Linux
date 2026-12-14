@@ -35,6 +35,9 @@ pub struct Prefs {
     pub plan_history: bool,
     /// Notify about new disruptions on saved stops and lines (every half hour). Off by default.
     pub disruption_alerts: bool,
+    /// "Run in the background": LijnCtrl keeps running after its window closes and starts at login
+    /// while alerts need it. Off: nothing runs while it's closed.
+    pub run_in_background: bool,
     /// App lock: "IMMEDIATELY", "MINUTE_1", "MINUTES_5", "MINUTES_15", "HOUR_1" or "RESTART".
     pub lock_timeout: String,
     /// GeoClue gave LijnCtrl a position once, so Nearby looks straight away when it opens.
@@ -53,6 +56,7 @@ impl Default for Prefs {
             use_transitous: false,
             plan_history: true,
             disruption_alerts: false,
+            run_in_background: true,
             lock_timeout: "IMMEDIATELY".into(),
             location_allowed: false,
         }

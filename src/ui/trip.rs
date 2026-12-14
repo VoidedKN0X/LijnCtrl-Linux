@@ -395,7 +395,7 @@ pub fn open(win: &Window, line: LineKey, direction: String, trip: String, date: 
     render();
     win.push(&page);
     // For tests on a device: LIJNCTRL_TEST_ALERT=2 sets an alert this many minutes before the bus leaves your stop.
-    if let Some(m) = std::env::var("LIJNCTRL_TEST_ALERT").ok().and_then(|m| m.parse::<i64>().ok()) {
+    if let Some(m) = crate::hook!("LIJNCTRL_TEST_ALERT").ok().and_then(|m| m.parse::<i64>().ok()) {
         let (stops_of, from_stop, alert_req, render) = (stops_of.clone(), from_stop.clone(), alert_req.clone(), render.clone());
         gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(5), move || {
             let mine = stops_of().into_iter().find(|s| Some(&s.number) == from_stop.as_ref());
@@ -406,7 +406,7 @@ pub fn open(win: &Window, line: LineKey, direction: String, trip: String, date: 
         });
     }
     // For tests on a device: LIJNCTRL_SHOW_MAP=1 opens trip and line pages on their map.
-    if std::env::var("LIJNCTRL_SHOW_MAP").is_ok() {
+    if crate::hook!("LIJNCTRL_SHOW_MAP").is_ok() {
         gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(3), move || map_btn.emit_clicked());
     }
 }

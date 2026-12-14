@@ -190,6 +190,8 @@ fn css(dark: bool, black: bool) -> (String, Palette) {
     // primary, tone 80), in light mode too; black on it.
     let accent = if from_system { Tonal::from_seed(seed, true).primary } else { SEED };
     let bg = if black && dark { Rgb(0.0, 0.0, 0.0) } else { t.background };
+    // The page colour under the page inside the bars' blur (HazeStyle backgroundColor).
+    crate::ui::blurbar::set_backdrop(bg.0, bg.1, bg.2);
     // The fixed parts of the palette (text stays the Ctrl ink in LijnCtrl; CtrlHeroRing's track).
     let (text, inactive, error, on_error, error_container, on_error_container, ring_track, warning, ok) = if dark {
         (rgb(0xF4F5F7), rgb(0x7A7E87), rgb(0xFB7185), rgb(0x000000), rgb(0x2A1416), rgb(0xFFB3B3), rgb(0x16171B), rgb(0xFBBF24), rgb(0x34D399))

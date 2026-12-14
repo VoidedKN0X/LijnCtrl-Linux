@@ -289,7 +289,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                     if loading_more.replace(true) {
                         return;
                     }
-                    if let Some(f) = render.borrow().clone() {
+                    let f_now = render.borrow().clone();
+                    if let Some(f) = f_now {
                         f();
                     }
                     let (results, query, loading_more, render) = (results.clone(), query.clone(), loading_more.clone(), render.clone());
@@ -304,7 +305,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                             }
                         }
                         loading_more.set(false);
-                        if let Some(f) = render.borrow().clone() {
+                        let f_now = render.borrow().clone();
+                        if let Some(f) = f_now {
                             f();
                         }
                     });
@@ -405,7 +407,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     }
     r();
     // For tests on a device: LIJNCTRL_SEARCH=gent types a search.
-    if let Ok(q) = std::env::var("LIJNCTRL_SEARCH") {
+    if let Ok(q) = crate::hook!("LIJNCTRL_SEARCH") {
         entry.set_text(&q);
     }
     root.upcast()

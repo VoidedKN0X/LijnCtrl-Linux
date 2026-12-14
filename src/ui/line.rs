@@ -57,7 +57,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
     let load_direction: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let render: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let call = |c: &Rc<RefCell<Option<Rc<dyn Fn()>>>>| {
-        if let Some(f) = c.borrow().clone() {
+        let f_now = c.borrow().clone();
+        if let Some(f) = f_now {
             f();
         }
     };
@@ -75,7 +76,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
             Some(widgets::chips(items, st.selected.clone(), move |d| {
                 if state2.borrow().selected.as_deref() != Some(d.as_str()) {
                     state2.borrow_mut().selected = Some(d);
-                    if let Some(f) = ld.borrow().clone() {
+                    let f_now = ld.borrow().clone();
+                    if let Some(f) = f_now {
                         f();
                     }
                 }
@@ -149,7 +151,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
                 if st.directions.is_none() || st.stops.is_none() {
                     let ld = load_direction.clone();
                     body.append(&widgets::empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(e), t("Retry"), move || {
-                        if let Some(f) = ld.borrow().clone() {
+                        let f_now = ld.borrow().clone();
+                        if let Some(f) = f_now {
                             f();
                         }
                     }));
@@ -337,7 +340,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
     {
         let render = render.clone();
         transit::tick_now(&body, move || {
-            if let Some(f) = render.borrow().clone() {
+            let f_now = render.borrow().clone();
+            if let Some(f) = f_now {
                 f();
             }
         });
@@ -352,7 +356,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
                     vehicles.replace(targets_of(l, time::now()));
                 }
             }
-            if let Some(f) = render.borrow().clone() {
+            let f_now = render.borrow().clone();
+            if let Some(f) = f_now {
                 f();
             }
         });
@@ -367,13 +372,14 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
     {
         let render = render.clone();
         saved::watch(&body, move || {
-            if let Some(f) = render.borrow().clone() {
+            let f_now = render.borrow().clone();
+            if let Some(f) = f_now {
                 f();
             }
         });
     }
     win.push(&page);
-    if std::env::var("LIJNCTRL_SHOW_MAP").is_ok() {
+    if crate::hook!("LIJNCTRL_SHOW_MAP").is_ok() {
         gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(4), move || map_btn.emit_clicked());
     }
 }

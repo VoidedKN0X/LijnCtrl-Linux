@@ -1,9 +1,11 @@
 {
-"Couldn't open the keyring to keep your API key safe.": "Impossible d'ouvrir le trousseau pour protéger votre clé API.",
-"LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept.": "LijnCtrl lit votre position une fois, seulement quand vous le demandez, avec le service de localisation de votre téléphone. Elle n'est envoyée qu'à De Lijn pour trouver les arrêts autour de vous, et n'est jamais conservée.",
-"Only strong biometrics such as your fingerprint, checked by fprintd. The PIN is still needed after a restart and every 72 hours.": "Uniquement la biométrie forte, comme votre empreinte, vérifiée par fprintd. Le code PIN reste demandé après un redémarrage et toutes les 72 heures.",
-"Phosh may deliver the alert a little late while the phone sleeps; it always says how long is really left.": "Pendant la veille du téléphone, l'alerte peut arriver un peu en retard ; elle indique toujours le temps réellement restant.",
-"Saved": "Enregistré",
-"Theme": "Thème",
-"Your saved stops, lines and routes are stored encrypted on this phone, and the key that opens them is missing from the keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.": "Vos arrêts, lignes et itinéraires enregistrés sont stockés chiffrés sur ce téléphone, et la clé qui les ouvre manque dans le trousseau ou ne correspond plus. Rien n'a été supprimé ni modifié. Réessayez d'abord ; redémarrer le téléphone peut aussi aider."
+ "Couldn't open the keyring to keep your API key safe.": "Impossible d'ouvrir le trousseau pour protéger votre clé API.",
+ "LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept.": "LijnCtrl lit votre position une fois, seulement quand vous le demandez, avec le service de localisation de votre téléphone. Elle n'est envoyée qu'à De Lijn pour trouver les arrêts autour de vous, et n'est jamais conservée.",
+ "Only strong biometrics such as your fingerprint, checked by fprintd. The PIN is still needed after a restart and every 72 hours.": "Uniquement la biométrie forte, comme votre empreinte, vérifiée par fprintd. Le code PIN reste demandé après un redémarrage et toutes les 72 heures.",
+ "Phosh may deliver the alert a little late while the phone sleeps; it always says how long is really left.": "Pendant la veille du téléphone, l'alerte peut arriver un peu en retard ; elle indique toujours le temps réellement restant.",
+ "Saved": "Enregistré",
+ "Theme": "Thème",
+ "Your saved stops, lines and routes are stored encrypted on this phone, and the key that opens them is missing from the keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.": "Vos arrêts, lignes et itinéraires enregistrés sont stockés chiffrés sur ce téléphone, et la clé qui les ouvre manque dans le trousseau ou ne correspond plus. Rien n'a été supprimé ni modifié. Réessayez d'abord ; redémarrer le téléphone peut aussi aider.",
+ "Run in the background": "Fonctionner en arrière-plan",
+ "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Garde LijnCtrl actif après sa fermeture et le lance à la connexion, pour les alertes. Désactivé : pas d'alertes de bus ni de perturbations quand il est fermé."
 }

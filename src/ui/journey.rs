@@ -212,7 +212,7 @@ pub fn open(win: &Window, index: usize) {
     let (page, _) = widgets::page(t("Route"), &widgets::scroll(&body));
     win.push(&page);
     // For tests on a device: LIJNCTRL_TEST_GUIDE=1 starts trip guidance for the route that opens.
-    if std::env::var("LIJNCTRL_TEST_GUIDE").is_ok() && !alerts::guide_running() {
+    if crate::hook!("LIJNCTRL_TEST_GUIDE").is_ok() && !alerts::guide_running() {
         alerts::start_guide(&j);
     }
 }
@@ -248,7 +248,8 @@ pub fn open_route_map(win: &Window, index: usize) {
                 let items: Vec<(usize, String)> = results.iter().enumerate().map(|(i, j)| (i, format!("{} → {}", time::clock(j.start()), time::clock(j.end())))).collect();
                 let show = show.clone();
                 bottom.append(&widgets::chips(items, Some(sel), move |i| {
-                    if let Some(f) = show.borrow().clone() {
+                    let f_now = show.borrow().clone();
+                    if let Some(f) = f_now {
                         gtk::glib::idle_add_local_once(move || f(i));
                     }
                 }));

@@ -6,6 +6,8 @@ license = "GPL-3.0-only"
 description = "LijnCtrl for Linux phones: live De Lijn bus and tram departures (GTK4/libadwaita)"
 
 [features]
+# Test and debug hooks (LIJNCTRL_TEST, _TAB, _PAGE, …, the frame test): off in releases.
+testhooks = []
 # The maps (Nearby, trip, line and route maps) need libshumate; the phone build turns this on.
 maps = ["dep:shumate"]
 

@@ -164,7 +164,8 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
                 (None, Some(e)) => {
                     let retry = retry.clone();
                     let v = widgets::empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), Some(e), t("Retry"), move || {
-                        if let Some(r) = retry.borrow().clone() {
+                        let r_now = retry.borrow().clone();
+                        if let Some(r) = r_now {
                             r();
                         }
                     });
@@ -388,7 +389,8 @@ pub fn open_timetable(win: &Window, key: StopKey, name: Option<String>) {
         let (key, list, day_index, render, days) = (key.clone(), list.clone(), day_index.clone(), render.clone(), days.clone());
         Rc::new(move || {
             list.replace(None);
-            if let Some(r) = render.borrow().clone() {
+            let r_now = render.borrow().clone();
+            if let Some(r) = r_now {
                 r();
             }
             let day = days[day_index.get()];
@@ -406,7 +408,8 @@ pub fn open_timetable(win: &Window, key: StopKey, name: Option<String>) {
                 })
                 .await;
                 list.replace(Some(r));
-                if let Some(r) = render.borrow().clone() {
+                let r_now = render.borrow().clone();
+                if let Some(r) = r_now {
                     r();
                 }
             });
@@ -446,7 +449,8 @@ pub fn open_timetable(win: &Window, key: StopKey, name: Option<String>) {
                     let (lf, me) = (line_filter.clone(), me.clone());
                     all_btn.connect_clicked(move |_| {
                         lf.replace(None);
-                        if let Some(r) = me.borrow().clone() {
+                        let r_now = me.borrow().clone();
+                        if let Some(r) = r_now {
                             gtk::glib::idle_add_local_once(move || r());
                         }
                     });
@@ -459,7 +463,8 @@ pub fn open_timetable(win: &Window, key: StopKey, name: Option<String>) {
                     tb.connect_clicked(move |_| {
                         let cur = lf.borrow().clone();
                         lf.replace(if cur.as_deref() == Some(id.as_str()) { None } else { Some(id.clone()) });
-                        if let Some(r) = me.borrow().clone() {
+                        let r_now = me.borrow().clone();
+                        if let Some(r) = r_now {
                             gtk::glib::idle_add_local_once(move || r());
                         }
                     });

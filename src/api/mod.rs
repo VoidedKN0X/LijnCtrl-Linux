@@ -73,7 +73,7 @@ pub fn humanize(err: &anyhow::Error) -> String {
 /// local test server instead (never set in normal use). Transitous is always the real one.
 pub fn test_base() -> Option<&'static str> {
     static B: OnceLock<Option<String>> = OnceLock::new();
-    B.get_or_init(|| std::env::var("LIJNCTRL_TEST_BASE").ok().filter(|s| s.starts_with("http://127.0.0.1") || s.starts_with("http://localhost")))
+    B.get_or_init(|| crate::hook!("LIJNCTRL_TEST_BASE").ok().filter(|s| s.starts_with("http://127.0.0.1") || s.starts_with("http://localhost")))
         .as_deref()
 }
 

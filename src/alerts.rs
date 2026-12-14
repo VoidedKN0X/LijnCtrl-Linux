@@ -743,7 +743,8 @@ async fn run_guide(g: Rc<Guide>) {
 /// Whether LijnCtrl keeps running with the window closed: a bus alert is set, guidance runs, or
 /// disruption alerts are on.
 pub fn keeps_running() -> bool {
-    !all_alerts().is_empty() || guide_running() || prefs::load().disruption_alerts
+    let p = prefs::load();
+    p.run_in_background && (!all_alerts().is_empty() || guide_running() || p.disruption_alerts)
 }
 
 /// Holds the app while it has work, starts it at login while alerts wait, and runs the half-hourly
@@ -772,7 +773,7 @@ pub fn apply() {
             id.remove();
         }
     }
-    set_autostart(p.disruption_alerts || !all_alerts().is_empty());
+    set_autostart(p.run_in_background && (p.disruption_alerts || !all_alerts().is_empty()));
 }
 
 fn set_autostart(on: bool) {
@@ -782,7 +783,7 @@ fn set_autostart(on: bool) {
         let _ = std::fs::remove_file(file);
         return;
     }
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "lijnctrl".into());
+    let exe = installed_exe();
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts\nExec={exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
 }
@@ -801,5 +802,22 @@ pub fn start(app: &adw::Application) {
     tick();
     if prefs::load().disruption_alerts && !lock::enabled() {
         glib::timeout_add_seconds_local_once(20, || check_disruptions(false));
+    }
+}
+
+/// The path to start this app by (autostart entries, NtfyCtrl): the running binary's, without the
+/// " (deleted)" Linux adds to /proc/self/exe while an update replaces the file; if that file is gone,
+/// the installed one in ~/.local/bin, or just the program's name.
+pub fn installed_exe() -> String {
+    let exe = std::env::current_exe().ok().map(|p| p.display().to_string()).unwrap_or_default();
+    let exe = exe.strip_suffix(" (deleted)").unwrap_or(&exe).to_string();
+    let name = std::path::Path::new(&exe).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let local = gtk::glib::home_dir().join(".local/bin").join(&name);
+    if !exe.is_empty() && std::path::Path::new(&exe).is_file() {
+        exe
+    } else if !name.is_empty() && local.is_file() {
+        local.display().to_string()
+    } else {
+        name
     }
 }

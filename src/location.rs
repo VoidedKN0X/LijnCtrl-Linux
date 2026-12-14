@@ -24,7 +24,7 @@ pub enum Fix {
 
 /// For tests on a device: LIJNCTRL_FAKE_LOCATION="51.0543,3.7174".
 fn fake() -> Option<(f64, f64)> {
-    let v = std::env::var("LIJNCTRL_FAKE_LOCATION").ok()?;
+    let v = crate::hook!("LIJNCTRL_FAKE_LOCATION").ok()?;
     let (a, b) = v.split_once(',')?;
     Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
 }

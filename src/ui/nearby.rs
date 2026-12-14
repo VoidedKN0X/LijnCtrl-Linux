@@ -103,11 +103,12 @@ pub fn tab(win: &Window) -> gtk::Widget {
 
     let state = Rc::new(RefCell::new(NearbyState::Idle));
     // For tests on a device: LIJNCTRL_NEARBY_BOARD=1 opens the sheet on the departures board.
-    let board = Rc::new(Cell::new(std::env::var("LIJNCTRL_NEARBY_BOARD").is_ok()));
+    let board = Rc::new(Cell::new(crate::hook!("LIJNCTRL_NEARBY_BOARD").is_ok()));
     let board_guard: Rc<RefCell<Option<gtk::Box>>> = Rc::new(RefCell::new(None));
     let locate: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
     let call = |c: &Rc<RefCell<Option<Rc<dyn Fn()>>>>| {
-        if let Some(f) = c.borrow().clone() {
+        let f_now = c.borrow().clone();
+        if let Some(f) = f_now {
             f();
         }
     };
@@ -159,7 +160,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                             b2.set(v);
                             let rr = rr.clone();
                             glib::idle_add_local_once(move || {
-                                if let Some(f) = rr.borrow().clone() {
+                                let f_now = rr.borrow().clone();
+                                if let Some(f) = f_now {
                                     f();
                                 }
                             });
@@ -262,7 +264,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         map_view.2.connect_clicked(move |_| l());
     }
     // Looks straight away when location was allowed before; otherwise only after you tap the button.
-    if prefs::load().location_allowed || std::env::var("LIJNCTRL_FAKE_LOCATION").is_ok() {
+    if prefs::load().location_allowed || crate::hook!("LIJNCTRL_FAKE_LOCATION").is_ok() {
         let (l, root2) = (l.clone(), root.clone());
         let done = Rc::new(Cell::new(false));
         root.connect_map(move |_| {

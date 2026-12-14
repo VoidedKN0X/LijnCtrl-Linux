@@ -205,9 +205,9 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
         gtfs_entry.connect_entry_activated(move |_| c());
     }
     // For tests on a device: LIJNCTRL_TEST_KEY (and LIJNCTRL_TEST_GTFS_KEY) fill in the keys and check them.
-    if let Ok(k) = std::env::var("LIJNCTRL_TEST_KEY") {
+    if let Ok(k) = crate::hook!("LIJNCTRL_TEST_KEY") {
         key.set_text(&k);
-        if let Ok(g) = std::env::var("LIJNCTRL_TEST_GTFS_KEY") {
+        if let Ok(g) = crate::hook!("LIJNCTRL_TEST_GTFS_KEY") {
             gtfs_entry.set_text(&g);
         }
         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(800), move || check());

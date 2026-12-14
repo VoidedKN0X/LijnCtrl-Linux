@@ -104,7 +104,8 @@ impl Window {
             return;
         }
         self.pop_to_root();
-        if let Some(s) = self.0.tabs.borrow().as_ref() {
+        let s_now = self.0.tabs.borrow().clone();
+        if let Some(s) = s_now.as_ref() {
             s.set_visible_child_name(name);
         }
     }
@@ -144,7 +145,7 @@ impl Window {
     /// Builds the first screen (and the lock screen over it when the app lock is on).
     pub fn start(&self) {
         // For tests on a device: LIJNCTRL_IMPORT=export.json applies an export (as Import does, without asking).
-        if let Some(text) = std::env::var("LIJNCTRL_IMPORT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
+        if let Some(text) = crate::hook!("LIJNCTRL_IMPORT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
             if let Ok(e) = crate::data::backup::parse(&text) {
                 saved::update(|d| crate::data::backup::apply_saved(d, &e));
                 let p = crate::data::prefs::update(|p| crate::data::backup::apply_settings(p, &e.settings));
@@ -152,7 +153,7 @@ impl Window {
             }
         }
         // LIJNCTRL_CHECK_DISRUPTIONS=1 looks for disruptions (and notifies) 15 seconds after start.
-        if std::env::var("LIJNCTRL_CHECK_DISRUPTIONS").is_ok() {
+        if crate::hook!("LIJNCTRL_CHECK_DISRUPTIONS").is_ok() {
             gtk::glib::timeout_add_seconds_local_once(15, || crate::alerts::check_disruptions(false));
         }
         self.show_root();
