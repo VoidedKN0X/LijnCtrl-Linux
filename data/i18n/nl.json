@@ -33,6 +33,7 @@
 "At least {a0} digits, different from your phone's PIN.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon.",
 "At least {a0} digits, different from your phone's PIN. If you forget it, you'll need to paste your API key again.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Vergeet je ze, dan moet je je API-sleutel opnieuw plakken.",
 "At least {a0} digits, separate from your phone's PIN": "Minstens {a0} cijfers, los van de pincode van je telefoon",
+"Back": "Terug",
 "Blocked a request to {a0}: LijnCtrl only talks to De Lijn": "Aanvraag naar {a0} tegengehouden: LijnCtrl praat alleen met De Lijn",
 "Bus": "Bus",
 "Bus {a0}": "Bus {a0}",

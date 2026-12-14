@@ -3,7 +3,7 @@
 A native GTK4/libadwaita version of [LijnCtrl](https://github.com/VoidedKN0X/LijnCtrl), live
 [De Lijn](https://www.delijn.be/) bus and tram departures for your stops, for Linux phones
 (postmarketOS/Alpine, Phosh). Written in Rust against De Lijn's open data with your own free API key,
-with routes from [Transitous](https://transitous.org/) and the Ctrl series look of the Android app.
+with routes from [Transitous](https://transitous.org/) and the Ctrl Tonal look of the Android app.
 No Android runtime, no emulation, no web view.
 
 ## Install on your phone (postmarketOS / Alpine, aarch64)
@@ -68,9 +68,18 @@ GeoClue, only when you ask.
 
 **Export and import** your saved stops and lines, line filters, Home and Work and settings to a file,
 in the Android app's format (never your API keys, PIN or app lock); an import shows what it replaces
-and asks first. **Minutes to go or clock times**, always in Belgian time. Light, dark and pure black
-themes, the system accent colour or LijnCtrl's own yellow, reduced transparency, a tablet layout,
-and English, Dutch, French and German.
+and asks first. **Minutes to go or clock times**, always in Belgian time. A tablet layout, and English,
+Dutch, French and German.
+
+**Ctrl Tonal look**, as in LijnCtrl 0.30 for Android: every screen built from deep tones of one colour
+family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
+the background with icons in small tiles, the next departure inside a glowing ring that fills as it
+gets closer, and the floating pill tab bar (see-through in the bar tone; the selected tab on a soft
+accent block with its name). Light, dark and pure black follow Phosh's dark-style setting or your
+choice. **Colour from wallpaper** (on by default) takes the tones from the phone's accent colour,
+otherwise from LijnCtrl's own yellow; **Reduce transparency** makes the tab bar solid. Switches and
+tabs tick through feedbackd. The system fonts only. And a hidden easter egg: a live bus or tram that
+is exactly on time gets a little "wow ✨".
 
 **Privacy and security**: your API keys are encrypted with a key kept in the keyring
 (gnome-keyring), and your saved stops, lines, routes, Home and Work and the cached line and
@@ -93,7 +102,14 @@ sheet (Phosh has none: Share copies the departure's text, ready to paste), the s
 permission prompt and settings page (GeoClue and Phosh ask instead; "Open location settings" opens
 GNOME Settings), keeping other apps' floating windows off the PIN screen (Wayland already does), and
 confirming "Forgot PIN?" with the phone's screen lock (Phosh offers apps no such prompt; LijnCtrl asks
-for a fingerprint first when one is enrolled).
+for a fingerprint first when one is enrolled). **Colour from wallpaper**: Phosh offers apps no
+wallpaper colours (Material You), so LijnCtrl works its tones out from the accent colour chosen in the
+phone's settings (libadwaita's system accent) the same way Android does from its own colour. **The tab
+bar's blur**: GTK can't blur what scrolls under a widget, so the bar is the same see-through bar tone
+without the blur (solid with Reduce transparency). **The ring's glow** is drawn as soft wide strokes,
+as GTK has no blur for drawn shapes. **The app icon** is the Android one on its dark tile: a desktop
+icon can't switch between the light and dark tile with the theme, and Phosh has no themed (monochrome)
+icons.
 
 ## Build
 
@@ -113,7 +129,9 @@ vehicles); start LijnCtrl with `LIJNCTRL_TEST_BASE=http://127.0.0.1:8080` and th
 separated by commas), `LIJNCTRL_IMPORT=export.json`, `LIJNCTRL_SEARCH=gent`,
 `LIJNCTRL_FAKE_LOCATION=51.05,3.72`, `LIJNCTRL_TEST_KEY=…` (and `LIJNCTRL_TEST_GTFS_KEY=…`),
 `LIJNCTRL_SHOW_MAP=1`, `LIJNCTRL_NEARBY_BOARD=1`, `LIJNCTRL_TEST_ALERT=2` (on a trip page),
-`LIJNCTRL_TEST_GUIDE=1` (on a route page) and `LIJNCTRL_CHECK_DISRUPTIONS=1`.
+`LIJNCTRL_TEST_GUIDE=1` (on a route page) and `LIJNCTRL_CHECK_DISRUPTIONS=1`. `LIJNCTRL_TEST=1` runs a
+separate test instance (app id `com.vknxworks.LijnCtrl.Test`, its own keyring items and D-Bus name);
+use it with temporary `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`.
 
 License: GPL-3.0-only, like LijnCtrl. © VKNXWorks. LijnCtrl isn't made or endorsed by De Lijn;
 departures, stops and disruptions come from [De Lijn's open data](https://data.delijn.be/). Map data

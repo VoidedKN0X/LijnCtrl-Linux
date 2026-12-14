@@ -14,7 +14,7 @@ thread_local! {
     static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// The profile picture, top right on every tab: a 44px square with an accent badge while the key is set.
+/// The profile picture, top right on every tab: a 44px square with a round accent badge while the key is set.
 fn avatar(win: &Window) -> gtk::Widget {
     let b = gtk::Button::builder().icon_name("lijn-person-symbolic").tooltip_text(t("You")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
     let w = win.clone();
@@ -32,8 +32,8 @@ fn avatar(win: &Window) -> gtk::Widget {
 pub fn tab_header(win: &Window, title: &str, trailing: Option<&gtk::Widget>) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    row.set_margin_start(18);
-    row.set_margin_end(18);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_margin_top(12);
     row.set_size_request(-1, 44);
     let mark = gtk::Label::builder().label("LijnCtrl").css_classes(["ctrl-wordmark"]).xalign(0.0).hexpand(true).build();
@@ -45,6 +45,53 @@ pub fn tab_header(win: &Window, title: &str, trailing: Option<&gtk::Widget>) -> 
     b.append(&row);
     b.append(&crate::ui::widgets::tab_title(title));
     b
+}
+
+/// The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, centred, 60 tall, in the
+/// see-through bar tone with a thin edge and a soft shadow. The selected tab sits on a soft block of a
+/// deeper accent tone (16 corners) with its icon and name; the others show just their icon.
+fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static str)]) -> gtk::Box {
+    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+    bar.add_css_class("ctrl-tabbar");
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
+    let mut parts: Vec<(&'static str, gtk::Button, gtk::Image, gtk::Label)> = vec![];
+    for (name, title, icon_name) in tabs {
+        let img = gtk::Image::from_icon_name(icon_name);
+        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        inner.set_halign(gtk::Align::Center);
+        inner.append(&img);
+        inner.append(&label);
+        let b = gtk::Button::builder().child(&inner).css_classes(["ctrl-tab"]).tooltip_text(*title).build();
+        b.update_property(&[gtk::accessible::Property::Label(title)]);
+        let (st, n) = (stack.clone(), *name);
+        b.connect_clicked(move |_| {
+            if st.visible_child_name().as_deref() != Some(n) {
+                crate::ui::widgets::haptic("button-pressed");
+            }
+            st.set_visible_child_name(n);
+        });
+        bar.append(&b);
+        parts.push((name, b, img, label));
+    }
+    let update = move |st: &adw::ViewStack| {
+        let cur = st.visible_child_name();
+        for (name, b, img, label) in &parts {
+            let sel = cur.as_deref() == Some(*name);
+            if sel {
+                b.add_css_class("selected");
+            } else {
+                b.remove_css_class("selected");
+            }
+            img.set_pixel_size(if sel { 20 } else { 22 });
+            label.set_visible(sel);
+            b.set_has_tooltip(!sel);
+        }
+    };
+    update(stack);
+    stack.connect_visible_child_name_notify(update);
+    bar
 }
 
 pub fn page(win: &Window) -> adw::NavigationPage {
@@ -67,12 +114,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         tv.set_content(Some(&content));
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
     }
-    let switcher = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
-    let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bar.add_css_class("ctrl-tabbar");
-    bar.set_halign(gtk::Align::Center);
-    bar.set_valign(gtk::Align::End);
-    bar.append(&switcher);
+    let bar = tab_bar(&stack, &tabs);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);

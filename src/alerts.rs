@@ -49,7 +49,7 @@ fn notify(id: &str, title: &str, body: &str, priority: gio::NotificationPriority
         n.set_body(Some(body));
     }
     n.set_priority(priority);
-    n.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
+    n.set_icon(&gio::ThemedIcon::new("com.vknxworks.LijnCtrl"));
     n.set_default_action_and_target_value("app.open", Some(&open.to_variant()));
     if stop_button {
         n.add_button(t("Stop"), "app.guide-stop");

@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::glib;
+use gtk::{gio, glib};
 
 use crate::i18n::t;
 use crate::ui::window::Window;
@@ -17,14 +17,34 @@ pub const BOTTOM_CLEARANCE: i32 = 96;
 
 // ---------------------------------------------------------------- pages
 
-/// A pushed screen: header with back button and title, `content` below (put it in [scroll] yourself
-/// when it should scroll). Returns the page and its header (for actions).
+/// A pushed screen: Android's ScreenTopBar (a 44 square back button with a thin edge, then the title
+/// on the left in the system font, 20 semibold, actions on the right), `content` below (put it in
+/// [scroll] yourself when it should scroll). The title follows the page's title. Returns the page and
+/// its header (for actions: pack_end).
 pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPage, adw::HeaderBar) {
-    let header = adw::HeaderBar::new();
+    let header = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
+    header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+    let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
+    header.pack_start(&back);
+    let tl = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).valign(gtk::Align::Center).css_classes(["back-title"]).build();
+    header.pack_start(&tl);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(content));
-    (adw::NavigationPage::builder().title(if title.is_empty() { "LijnCtrl" } else { title }).child(&tv).build(), header)
+    let page = adw::NavigationPage::builder().title(if title.is_empty() { "LijnCtrl" } else { title }).child(&tv).build();
+    // Pages that learn their title later (a stop's name) set it on the page.
+    page.connect_title_notify(move |p| tl.set_label(&p.title()));
+    (page, header)
+}
+
+/// A light tick through feedbackd, like Android's haptic feedback (switches, tabs, the PIN pad).
+pub fn haptic(event: &'static str) {
+    gio::DBusProxy::for_bus(gio::BusType::Session, gio::DBusProxyFlags::DO_NOT_LOAD_PROPERTIES | gio::DBusProxyFlags::DO_NOT_CONNECT_SIGNALS, None, "org.sigxcpu.Feedback", "/org/sigxcpu/Feedback", "org.sigxcpu.Feedback", gio::Cancellable::NONE, move |r| {
+        if let Ok(p) = r {
+            let hints = glib::VariantDict::new(None).end();
+            p.call("TriggerFeedback", Some(&(crate::app_id(), event, hints, -1i32).to_variant()), gio::DBusCallFlags::NONE, 1000, gio::Cancellable::NONE, |_| {});
+        }
+    });
 }
 
 /// A vertical box in a scrolled, width-clamped column (the usual screen body).
@@ -45,9 +65,9 @@ pub fn tab_title(text: &str) -> gtk::Label {
     gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
 }
 
-/// Mono, upper-case section label in the muted colour.
+/// A section label (CtrlLabel): small, in the muted colour.
 pub fn label(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
+    gtk::Label::builder().label(text).xalign(0.0).css_classes(["ctrl-label"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
 }
 
 // ---------------------------------------------------------------- groups and rows
@@ -63,6 +83,7 @@ pub struct Group {
 impl Group {
     pub fn new(title: Option<&str>) -> Self {
         let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        // CtrlLabel: upper case, in the muted tone, 16 in from the card's edge.
         let title_l = label(title.unwrap_or(""));
         title_l.add_css_class("group-title");
         title_l.set_visible(title.is_some());
@@ -72,7 +93,7 @@ impl Group {
         root.append(&title_l);
         root.append(&list);
         root.append(&footer);
-        root.set_margin_top(if title.is_some() { 0 } else { 14 });
+        root.set_margin_top(if title.is_some() { 0 } else { 10 });
         Self { root, list, footer }
     }
     pub fn with_footer(self, text: &str) -> Self {
@@ -89,11 +110,17 @@ impl Group {
     }
 }
 
+/// A row's icon in its small rounded tile (GroupRow: 36, corners 12, icon 18, the raised tone).
+pub fn row_tile(name: &str) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.add_css_class("row-tile");
+    i.set_valign(gtk::Align::Center);
+    i
+}
+
 fn prefix_icon(row: &adw::ActionRow, icon: Option<&str>) {
     if let Some(i) = icon {
-        let img = gtk::Image::from_icon_name(i);
-        img.add_css_class("dim-label");
-        row.add_prefix(&img);
+        row.add_prefix(&row_tile(i));
     }
 }
 
@@ -132,11 +159,13 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
         r.set_subtitle(&glib::markup_escape_text(s));
     }
     if let Some(i) = icon {
-        let img = gtk::Image::from_icon_name(i);
-        img.add_css_class("dim-label");
-        r.add_prefix(&img);
+        r.add_prefix(&row_tile(i));
     }
-    r.connect_active_notify(move |r| on(r.is_active()));
+    r.connect_active_notify(move |r| {
+        // A light tick when flipped, like the system switches (islandToggle).
+        haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        on(r.is_active())
+    });
     r
 }
 

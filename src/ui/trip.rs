@@ -512,8 +512,9 @@ fn stop_row(s: &TripStop, first: bool, last: bool, passed: bool, mine: bool) -> 
 /// The vertical route line with a stop dot, drawn in the accent colour.
 pub fn route_line(first: bool, last: bool, big: bool, faded: bool) -> gtk::DrawingArea {
     let da = gtk::DrawingArea::builder().content_width(24).vexpand(true).build();
+    crate::theme::redraw_on_change(&da);
     da.set_draw_func(move |_, cr, w, h| {
-        let a = if crate::data::prefs::load().system_accent { adw::StyleManager::default().accent_color_rgba() } else if adw::StyleManager::default().is_dark() { gtk::gdk::RGBA::parse("#FACC15").unwrap() } else { gtk::gdk::RGBA::parse("#A16207").unwrap() };
+        let a = crate::theme::palette().accent_text_rgba();
         let alpha = if faded { 0.35 } else { 0.8 };
         let (x, y) = (w as f64 / 2.0, h as f64 / 2.0);
         cr.set_source_rgba(a.red() as f64, a.green() as f64, a.blue() as f64, alpha);

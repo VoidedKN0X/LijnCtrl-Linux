@@ -2,8 +2,6 @@
 <gresources>
   <gresource prefix="/com/vknxworks/LijnCtrl">
     <file alias="style.css">style.css</file>
-    <file alias="theme-light.css">theme-light.css</file>
-    <file alias="theme-dark.css">theme-dark.css</file>
     <file alias="icons/scalable/actions/lijn-bell-active-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-bell-active-symbolic.svg</file>
     <file alias="icons/scalable/actions/lijn-bell-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-bell-symbolic.svg</file>
     <file alias="icons/scalable/actions/lijn-bus-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/lijn-bus-symbolic.svg</file>

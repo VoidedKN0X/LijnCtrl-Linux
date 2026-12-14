@@ -331,46 +331,64 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
 
 // ---------------------------------------------------------------- the hero
 
-/// A ring that fills as the departure gets closer (CtrlHeroRing), with the minutes inside.
+/// A ring that fills as the departure gets closer (CtrlHeroRing), with the minutes inside: the share
+/// in the accent, a sweep from the accent to a lighter tint and back, over soft wide strokes for the
+/// glow. 236 by 236 with an 18 wide stroke, filling up over 0.9 s.
 fn ring(fraction: f64, value: &str, unit: Option<&str>, label: &str) -> gtk::Overlay {
+    const STROKE: f64 = 18.0;
     let da = gtk::DrawingArea::builder().content_width(236).content_height(236).halign(gtk::Align::Center).build();
-    let frac = fraction.clamp(0.0, 1.0);
-    da.set_draw_func(move |area, cr, w, h| {
+    let target = fraction.clamp(0.0, 1.0);
+    let shown = Rc::new(std::cell::Cell::new(0.0f64));
+    let sh = shown.clone();
+    da.set_draw_func(move |_, cr, w, h| {
+        let pal = crate::theme::palette();
         let (w, h) = (w as f64, h as f64);
         let size = w.min(h);
-        let stroke = 18.0;
-        let r = size / 2.0 - stroke / 2.0 - 8.0;
+        let r = size / 2.0 - STROKE / 2.0 - 8.0;
         let (cx, cy) = (w / 2.0, h / 2.0);
-        let dark = adw::StyleManager::default().is_dark();
-        let (tr, tg, tb) = if dark { (0x16 as f64 / 255.0, 0x17 as f64 / 255.0, 0x1B as f64 / 255.0) } else { (0xE6 as f64 / 255.0, 0xE8 as f64 / 255.0, 0xEC as f64 / 255.0) };
-        cr.set_line_width(stroke);
-        cr.set_source_rgb(tr, tg, tb);
+        let set = |c: crate::theme::Rgb, a: f64| cr.set_source_rgba(c.0 as f64, c.1 as f64, c.2 as f64, a);
+        set(pal.ring_track, 1.0);
+        cr.set_line_width(STROKE);
         cr.arc(cx, cy, r, 0.0, std::f64::consts::TAU);
         let _ = cr.stroke();
-        if frac > 0.0 {
-            let a = if crate::data::prefs::load().system_accent { adw::StyleManager::default().accent_color_rgba() } else { gtk::gdk::RGBA::parse("#FACC15").unwrap() };
-            let start = -std::f64::consts::FRAC_PI_2;
-            let end = start + frac * std::f64::consts::TAU;
-            cr.set_line_cap(gtk::cairo::LineCap::Round);
-            // A soft glow under the arc.
-            for (wd, al) in [(stroke + 14.0, if dark { 0.10 } else { 0.06 }), (stroke + 7.0, if dark { 0.18 } else { 0.10 })] {
-                cr.set_line_width(wd);
-                cr.set_source_rgba(a.red() as f64, a.green() as f64, a.blue() as f64, al);
-                cr.arc(cx, cy, r, start, end);
-                let _ = cr.stroke();
-            }
-            let grad = gtk::cairo::LinearGradient::new(cx - r, cy - r, cx + r, cy + r);
-            grad.add_color_stop_rgb(0.0, a.red() as f64, a.green() as f64, a.blue() as f64);
-            let mix = |c: f32| c as f64 + (1.0 - c as f64) * 0.45;
-            grad.add_color_stop_rgb(0.5, mix(a.red()), mix(a.green()), mix(a.blue()));
-            grad.add_color_stop_rgb(1.0, a.red() as f64, a.green() as f64, a.blue() as f64);
-            let _ = cr.set_source(&grad);
-            cr.set_line_width(stroke);
-            cr.arc(cx, cy, r, start, end);
+        let sweep = sh.get() * std::f64::consts::TAU;
+        if sweep <= 0.0 {
+            return;
+        }
+        let start = -std::f64::consts::FRAC_PI_2;
+        let light = pal.accent.lerp(crate::theme::Rgb(1.0, 1.0, 1.0), 0.45);
+        // The glow: wide, faint strokes under the ring, in place of Compose's 14dp blur.
+        let glow = if pal.dark { 0.55 } else { 0.35 };
+        cr.set_line_cap(gtk::cairo::LineCap::Round);
+        for (extra, a) in [(26.0, 0.10), (16.0, 0.16), (8.0, 0.24)] {
+            set(pal.accent, glow * a);
+            cr.set_line_width(STROKE + extra);
+            cr.arc(cx, cy, r, start, start + sweep);
             let _ = cr.stroke();
         }
-        let _ = area;
+        // Drawn in short pieces so the colour runs along the ring: accent, lighter halfway round, accent.
+        cr.set_line_width(STROKE);
+        let n = ((sweep / std::f64::consts::TAU) * 120.0).ceil().max(1.0) as usize;
+        for i in 0..n {
+            let a0 = start + sweep * i as f64 / n as f64;
+            let a1 = start + sweep * (i + 1) as f64 / n as f64;
+            let pos = ((a0 + a1) / 2.0 - start) / std::f64::consts::TAU;
+            let f = 1.0 - (pos * 2.0 - 1.0).abs();
+            set(pal.accent.lerp(light, f as f32), 1.0);
+            cr.set_line_cap(if i > 0 && i + 1 < n { gtk::cairo::LineCap::Butt } else { gtk::cairo::LineCap::Round });
+            cr.arc(cx, cy, r, a0, a1 + 0.002);
+            let _ = cr.stroke();
+        }
     });
+    // Fills up like the Android ring (tween 900 ms), and is drawn again when the palette changes.
+    let begin = std::time::Instant::now();
+    da.add_tick_callback(move |a, _| {
+        let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
+        shown.set(target * (1.0 - (1.0 - p).powi(3)));
+        a.queue_draw();
+        if p >= 1.0 { gtk::glib::ControlFlow::Break } else { gtk::glib::ControlFlow::Continue }
+    });
+    crate::theme::redraw_on_change(&da);
     let inside = gtk::Box::new(gtk::Orientation::Vertical, 0);
     inside.set_halign(gtk::Align::Center);
     inside.set_valign(gtk::Align::Center);

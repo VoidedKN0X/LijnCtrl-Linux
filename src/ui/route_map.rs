@@ -192,10 +192,7 @@ fn lum(c: &gtk::gdk::RGBA) -> f64 {
 }
 
 fn accent() -> gtk::gdk::RGBA {
-    if crate::data::prefs::load().system_accent {
-        return adw::StyleManager::default().accent_color_rgba();
-    }
-    if adw::StyleManager::default().is_dark() { rgba("FACC15") } else { rgba("A16207") }
+    crate::theme::palette().accent_text_rgba()
 }
 
 /// The badge for a ride: De Lijn's colours when the line is known, otherwise the planner's.

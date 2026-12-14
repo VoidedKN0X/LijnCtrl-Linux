@@ -105,7 +105,7 @@ pub async fn watch(accuracy_exact: bool, on: impl Fn(Fix) + 'static) -> Option<W
             return None;
         }
     };
-    let _ = set_prop(&conn, &client, "DesktopId", crate::APP_ID.to_variant()).await;
+    let _ = set_prop(&conn, &client, "DesktopId", crate::app_id().to_variant()).await;
     // 8 = exact (GPS) for following on a map; 6 = street level for nearby stops and routes.
     let _ = set_prop(&conn, &client, "RequestedAccuracyLevel", (if accuracy_exact { 8u32 } else { 6u32 }).to_variant()).await;
     let _ = set_prop(&conn, &client, "DistanceThreshold", 5u32.to_variant()).await;

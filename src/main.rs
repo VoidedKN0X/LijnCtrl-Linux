@@ -16,19 +16,24 @@ use adw::prelude::*;
 use gtk::gio;
 
 
-pub const APP_ID: &str = "com.vknxworks.LijnCtrl";
+/// The app id. LIJNCTRL_TEST=1 gives a test instance its own (com.vknxworks.LijnCtrl.Test), with its
+/// own D-Bus name, notifications and keyring items, so it never talks to your running LijnCtrl or
+/// reads its keys. Use it with temporary XDG_CONFIG_HOME / XDG_DATA_HOME / XDG_CACHE_HOME.
+pub fn app_id() -> &'static str {
+    static ID: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+    ID.get_or_init(|| if std::env::var("LIJNCTRL_TEST").is_ok_and(|v| v == "1") { "com.vknxworks.LijnCtrl.Test" } else { "com.vknxworks.LijnCtrl" })
+}
 
 fn main() -> gtk::glib::ExitCode {
     let _ = rt::rt();
     gio::resources_register_include!("lijnctrl.gresource").expect("bundled resources");
-    let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
         if let Some(d) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&d).add_resource_path("/com/vknxworks/LijnCtrl/icons");
         }
         let p = data::prefs::load();
-        theme::init("/com/vknxworks/LijnCtrl", &p.theme);
-        theme::set_options(p.system_accent, p.reduce_transparency);
+        theme::init("/com/vknxworks/LijnCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
         data::apikey::init();
         data::saved::load();
         let quit = gio::SimpleAction::new("quit", None);
