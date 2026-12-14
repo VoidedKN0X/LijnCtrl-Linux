@@ -416,8 +416,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.append(&crate::ui::home::tab_header(win, t("Plan"), None));
     let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    body.set_margin_start(18);
-    body.set_margin_end(18);
+    body.set_margin_start(20);
+    body.set_margin_end(20);
     body.set_margin_bottom(24 + widgets::BOTTOM_CLEARANCE);
     root.append(&widgets::scroll(&body));
     let r: Rc<dyn Fn()> = {
@@ -594,8 +594,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
 
 fn pick_row(icon: &str, title: &str, detail: Option<&str>, on: impl Fn() + 'static) -> gtk::Button {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 16);
-    row.set_margin_start(18);
-    row.set_margin_end(18);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_margin_top(12);
     row.set_margin_bottom(12);
     row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
@@ -618,9 +618,9 @@ pub fn pick_place(win: &Window, for_from: bool, save_as: Option<saved::Slot>, th
         None => t("To"),
     };
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, address or place")).margin_start(18).margin_end(18).margin_top(4).build();
+    let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, address or place")).margin_start(20).margin_end(20).margin_top(4).build();
     root.append(&entry);
-    let progress = gtk::ProgressBar::builder().margin_start(18).margin_end(18).margin_top(6).visible(false).build();
+    let progress = gtk::ProgressBar::builder().margin_start(20).margin_end(20).margin_top(6).visible(false).build();
     root.append(&progress);
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.set_margin_bottom(32);

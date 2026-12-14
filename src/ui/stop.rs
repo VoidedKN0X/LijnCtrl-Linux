@@ -86,8 +86,8 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
             let now = time::now();
             // The stop: its number, town and accessibility; its full name under a nickname; copy the number.
             let head = gtk::Box::new(gtk::Orientation::Vertical, 6);
-            head.set_margin_start(18);
-            head.set_margin_end(18);
+            head.set_margin_start(20);
+            head.set_margin_end(20);
             head.set_margin_top(4);
             head.set_margin_bottom(4);
             let r = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -110,7 +110,7 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
             body.append(&head);
             // The lines that call here.
             if !st.served.is_empty() {
-                let flow = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(6).max_children_per_line(12).margin_start(18).margin_end(18).margin_top(4).margin_bottom(4).build();
+                let flow = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(6).max_children_per_line(12).margin_start(20).margin_end(20).margin_top(4).margin_bottom(4).build();
                 let mut keys = st.served.clone();
                 transit::sort_lines(&mut keys);
                 for k in keys {
@@ -124,24 +124,24 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
             let language = p.message_language_key();
             for dis in &st.disruptions {
                 let c = widgets::card(&transit::disruption_card(&departures::localized(dis, language)), false);
-                c.set_margin_start(18);
-                c.set_margin_end(18);
+                c.set_margin_start(20);
+                c.set_margin_end(20);
                 c.set_margin_top(6);
                 c.set_margin_bottom(6);
                 body.append(&c);
             }
             for a in &st.live_alerts {
                 let c = transit::live_alert_card(a, language);
-                c.set_margin_start(18);
-                c.set_margin_end(18);
+                c.set_margin_start(20);
+                c.set_margin_end(20);
                 c.set_margin_top(6);
                 c.set_margin_bottom(6);
                 body.append(&c);
             }
             if !filter.is_empty() {
                 let fr = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-                fr.set_margin_start(18);
-                fr.set_margin_end(18);
+                fr.set_margin_start(20);
+                fr.set_margin_end(20);
                 fr.set_margin_top(8);
                 let mut names: Vec<String> = filter.iter().map(|x| LineKey::parse(x).and_then(|k| lines::get(&k)).map(|i| i.public_number).unwrap_or_else(|| x.split('_').nth(1).unwrap_or(x).to_string())).collect();
                 names.sort();
@@ -186,14 +186,14 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
                     };
                     let info = first.line_key().and_then(|k| lines::get(&k));
                     let hero = transit::next_hero(first, info.as_ref(), now, p.clock_times(), true, st.affecting.get(&first.match_key()).map(|v| v.as_slice()).unwrap_or(&[]), open_trip(first));
-                    hero.set_margin_start(18);
-                    hero.set_margin_end(18);
+                    hero.set_margin_start(20);
+                    hero.set_margin_end(20);
                     hero.set_margin_top(6);
                     hero.set_margin_bottom(14);
                     body.append(&hero);
                     let rows = gtk::Box::new(gtk::Orientation::Vertical, 0);
-                    rows.set_margin_start(18);
-                    rows.set_margin_end(18);
+                    rows.set_margin_start(20);
+                    rows.set_margin_end(20);
                     for d in l.iter().skip(1) {
                         rows.append(&widgets::divider());
                         let info = d.line_key().and_then(|k| lines::get(&k));
@@ -564,8 +564,8 @@ pub fn open_other(win: &Window, stop_id: String, name: String) {
                 (Some(l), _) => {
                     let now = time::now();
                     let rows = gtk::Box::new(gtk::Orientation::Vertical, 0);
-                    rows.set_margin_start(18);
-                    rows.set_margin_end(18);
+                    rows.set_margin_start(20);
+                    rows.set_margin_end(20);
                     for o in l {
                         rows.append(&widgets::divider());
                         rows.append(&transit::departure_row(&o.departure, Some(o.badge.as_ref().cloned().unwrap_or_else(|| crate::data::lines::LineInfo::plain("?", None, None))).as_ref(), now, p.clock_times(), false, &[], None));

@@ -106,14 +106,14 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let refresh = widgets::square_button("view-refresh-symbolic", t("Refresh"), |_| {});
     root.append(&crate::ui::home::tab_header(win, t("Stops"), Some(refresh.upcast_ref())));
     let lines_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    lines_row.set_margin_start(18);
-    lines_row.set_margin_end(18);
+    lines_row.set_margin_start(20);
+    lines_row.set_margin_end(20);
     lines_row.set_margin_bottom(8);
     let lines_scroll = gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::Automatic).child(&lines_row).build();
     root.append(&lines_scroll);
     let body = gtk::Box::new(gtk::Orientation::Vertical, 28);
-    body.set_margin_start(18);
-    body.set_margin_end(18);
+    body.set_margin_start(20);
+    body.set_margin_end(20);
     body.set_margin_top(4);
     body.set_margin_bottom(24 + widgets::BOTTOM_CLEARANCE);
     let stack = gtk::Stack::new();

@@ -47,8 +47,8 @@ async fn check_key(k: String) -> Result<(), String> {
 /// The key form. `first_run` adds Transitous and the GTFS key; `done` runs after saving.
 fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>) -> gtk::Widget {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    col.set_margin_start(18);
-    col.set_margin_end(18);
+    col.set_margin_start(20);
+    col.set_margin_end(20);
     col.set_margin_top(if first_run { 32 } else { 8 });
     col.set_margin_bottom(24);
     let icon = gtk::Image::builder().icon_name("lijn-bus-symbolic").pixel_size(34).css_classes(["icon-tile"]).halign(gtk::Align::Center).build();
@@ -63,8 +63,8 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     intro.set_margin_bottom(24);
     col.append(&intro);
     let steps = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    steps.set_margin_start(18);
-    steps.set_margin_end(18);
+    steps.set_margin_start(20);
+    steps.set_margin_end(20);
     steps.set_margin_top(18);
     steps.set_margin_bottom(18);
     steps.append(&gtk::Label::builder().label(t("How to get a key")).xalign(0.0).css_classes(["title-4"]).build());
@@ -90,8 +90,8 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     gtfs_note.set_visible(false);
     if first_run {
         let opt = gtk::Box::new(gtk::Orientation::Vertical, 10);
-        opt.set_margin_start(18);
-        opt.set_margin_end(18);
+        opt.set_margin_start(20);
+        opt.set_margin_end(20);
         opt.set_margin_top(18);
         opt.set_margin_bottom(18);
         opt.append(&gtk::Label::builder().label(t("Optional")).xalign(0.0).css_classes(["title-4"]).build());
@@ -236,14 +236,14 @@ pub fn open_change_key(win: &Window) {
 /// The optional GTFS Realtime key, for live bus and tram positions on the maps.
 pub fn open_gtfs_key(win: &Window) {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 14);
-    col.set_margin_start(18);
-    col.set_margin_end(18);
+    col.set_margin_start(20);
+    col.set_margin_end(20);
     col.set_margin_top(8);
     col.set_margin_bottom(24);
     col.append(&widgets::text(t("With this key, LijnCtrl shows where your bus or tram is right now: on a trip's map (the map button on a trip page) and on the route planner's map, with its line number and which way it's heading, updated every few seconds."), &["dim-label"]));
     let steps = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    steps.set_margin_start(18);
-    steps.set_margin_end(18);
+    steps.set_margin_start(20);
+    steps.set_margin_end(20);
     steps.set_margin_top(18);
     steps.set_margin_bottom(18);
     steps.append(&widgets::text(t("On data.delijn.be, open Products, subscribe to GTFS Realtime (free), and copy that subscription's primary key here. It's a different key from the one LijnCtrl already uses."), &[]));

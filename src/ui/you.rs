@@ -16,7 +16,7 @@ const PORTAL_URL: &str = "https://data.delijn.be/";
 
 pub fn open(win: &Window) {
     let body = widgets::column();
-    let header = gtk::Box::builder().spacing(16).margin_start(18).margin_end(18).margin_top(10).margin_bottom(12).build();
+    let header = gtk::Box::builder().spacing(16).margin_start(20).margin_end(20).margin_top(10).margin_bottom(12).build();
     let badge = gtk::Image::builder().icon_name("lijn-bus-symbolic").pixel_size(32).css_classes(["icon-tile"]).build();
     badge.set_size_request(68, 68);
     header.append(&badge);
@@ -70,8 +70,8 @@ pub fn open(win: &Window) {
     // Donations: the one accent button on the page.
     let w = win.clone();
     let support = widgets::cta(t("Support LijnCtrl"), Some("starred-symbolic"), move |_| widgets::open_url(&w, SPONSOR_URL));
-    support.set_margin_start(18);
-    support.set_margin_end(18);
+    support.set_margin_start(20);
+    support.set_margin_end(20);
     support.set_margin_top(16);
     body.append(&support);
     let sub = widgets::text(t("LijnCtrl is free and open source. Sponsor development on GitHub"), &["dim-label", "caption"]);

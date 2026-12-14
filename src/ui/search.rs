@@ -44,7 +44,7 @@ pub fn place_icon(kind: PlaceKind) -> &'static str {
 /// A stop in a list: name, where it is, a button to plan a route there and a star to save it.
 pub fn stop_result_row(win: &Window, entity: &str, number: &str, name: &str, municipality: Option<&str>, distance: Option<String>) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-    row.set_margin_start(18);
+    row.set_margin_start(20);
     row.set_margin_end(8);
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_margin_top(10);
@@ -111,8 +111,8 @@ pub fn address_prompt() -> gtk::Box {
     });
     b.append(&on);
     let c = widgets::card(&b, false);
-    c.set_margin_start(18);
-    c.set_margin_end(18);
+    c.set_margin_start(20);
+    c.set_margin_end(20);
     c.set_margin_top(8);
     c.set_margin_bottom(8);
     c
@@ -120,7 +120,7 @@ pub fn address_prompt() -> gtk::Box {
 
 fn place_row(win: &Window, pl: &PlaceResult) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 14);
-    row.set_margin_start(18);
+    row.set_margin_start(20);
     row.set_margin_end(8);
     let inner = gtk::Box::new(gtk::Orientation::Horizontal, 14);
     inner.append(&gtk::Image::builder().icon_name(place_icon(pl.kind)).css_classes(["accent-icon"]).build());
@@ -154,8 +154,8 @@ fn place_row(win: &Window, pl: &PlaceResult) -> gtk::Box {
 
 fn town_row(win: &Window, town: &Town) -> gtk::Button {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 14);
-    row.set_margin_start(18);
-    row.set_margin_end(18);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_margin_top(10);
     row.set_margin_bottom(10);
     row.append(&gtk::Image::builder().icon_name("lijn-city-symbolic").css_classes(["accent-icon"]).build());
@@ -176,8 +176,8 @@ fn line_row(win: &Window, dirs: &[ApiSearchLineDirection]) -> gtk::Button {
     let first = &dirs[0];
     let key = LineKey::new(first.entity.clone(), first.line.clone());
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 14);
-    row.set_margin_start(18);
-    row.set_margin_end(18);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_margin_top(8);
     row.set_margin_bottom(8);
     row.append(&transit::line_badge(lines::get(&key).as_ref(), first.public_number.as_deref().unwrap_or(&first.line), false, 48));
@@ -203,9 +203,9 @@ fn line_row(win: &Window, dirs: &[ApiSearchLineDirection]) -> gtk::Button {
 pub fn tab(win: &Window) -> gtk::Widget {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.append(&crate::ui::home::tab_header(win, t("Search"), None));
-    let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, line or town")).margin_start(18).margin_end(18).build();
+    let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, line or town")).margin_start(20).margin_end(20).build();
     root.append(&entry);
-    let progress = gtk::ProgressBar::builder().css_classes(["osd"]).margin_start(18).margin_end(18).margin_top(8).visible(false).build();
+    let progress = gtk::ProgressBar::builder().css_classes(["osd"]).margin_start(20).margin_end(20).margin_top(8).visible(false).build();
     root.append(&progress);
     let body = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.set_margin_top(4);
@@ -246,8 +246,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
             if let Some(e) = &r.places_error {
                 body.append(&widgets::section_title(t("Places and addresses")));
                 let l = widgets::text(&f("Couldn't search places and addresses: {a0}", &[("a0", e)]), &["error-text", "caption"]);
-                l.set_margin_start(18);
-                l.set_margin_end(18);
+                l.set_margin_start(20);
+                l.set_margin_end(20);
                 body.append(&l);
             }
             if !r.places.is_empty() {
@@ -276,14 +276,14 @@ pub fn tab(win: &Window) -> gtk::Widget {
             }
             if let (Some(e), true) = (&r.stops_error, r.stops.is_empty()) {
                 let l = widgets::text(e, &["error-text", "caption"]);
-                l.set_margin_start(18);
+                l.set_margin_start(20);
                 body.append(&l);
             }
             for s in &r.stops {
                 body.append(&stop_result_row(&win, &s.entity, &s.number, s.name.as_deref().unwrap_or(&s.number), s.municipality.as_deref(), None));
             }
             if r.total_stops > r.stops.len() {
-                let more = gtk::Button::builder().label(if loading_more.get() { t("Loading…").to_string() } else { f("Show more ({a0} of {a1})", &[("a0", &r.stops.len()), ("a1", &r.total_stops)]) }).css_classes(["flat"]).sensitive(!loading_more.get()).margin_start(18).margin_end(18).build();
+                let more = gtk::Button::builder().label(if loading_more.get() { t("Loading…").to_string() } else { f("Show more ({a0} of {a1})", &[("a0", &r.stops.len()), ("a1", &r.total_stops)]) }).css_classes(["flat"]).sensitive(!loading_more.get()).margin_start(20).margin_end(20).build();
                 let (results, query, loading_more, render) = (results.clone(), query.clone(), loading_more.clone(), render.clone());
                 more.connect_clicked(move |_| {
                     if loading_more.replace(true) {
@@ -438,7 +438,7 @@ pub fn open_town(win: &Window, number: String, name: String) {
                 }));
             }
             Ok(all) => {
-                let filter = gtk::SearchEntry::builder().placeholder_text(t("Filter stops")).margin_start(18).margin_end(18).margin_top(4).build();
+                let filter = gtk::SearchEntry::builder().placeholder_text(t("Filter stops")).margin_start(20).margin_end(20).margin_top(4).build();
                 body.append(&filter);
                 let count = widgets::text(&p("{n} stop", "{n} stops", all.len() as i64, &[]), &["dim-label", "caption"]);
                 count.set_margin_start(22);
@@ -486,8 +486,8 @@ pub fn open_place(win: &Window, lat: f64, lon: f64, name: String, detail: Option
         widgets::clear(&body);
         if let Some(d) = detail.as_ref().filter(|d| !d.trim().is_empty()) {
             let l = widgets::text(d, &["dim-label"]);
-            l.set_margin_start(18);
-            l.set_margin_end(18);
+            l.set_margin_start(20);
+            l.set_margin_end(20);
             l.set_margin_top(4);
             body.append(&l);
         }
@@ -506,8 +506,8 @@ pub fn open_place(win: &Window, lat: f64, lon: f64, name: String, detail: Option
                     body.append(&stop_result_row(&w, &s.entity(), &s.id, s.name.as_deref().unwrap_or(&s.id), None, s.metres().map(|m| f("{a0} m", &[("a0", &m)]))));
                 }
                 let l = widgets::text(t("Places and addresses come from De Lijn's own search, the same as in its app."), &["dim-label", "caption"]);
-                l.set_margin_start(18);
-                l.set_margin_end(18);
+                l.set_margin_start(20);
+                l.set_margin_end(20);
                 l.set_margin_top(12);
                 body.append(&l);
             }

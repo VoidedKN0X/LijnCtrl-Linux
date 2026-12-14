@@ -162,8 +162,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
             }
             let now = time::now();
             let head = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-            head.set_margin_start(18);
-            head.set_margin_end(18);
+            head.set_margin_start(20);
+            head.set_margin_end(20);
             head.set_margin_top(8);
             head.set_margin_bottom(8);
             head.append(&transit::line_badge(info.as_ref(), &key.line, true, 56));
@@ -180,8 +180,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
             let language = prefs::load().message_language_key();
             for d in &st.disruptions {
                 let c = widgets::card(&transit::disruption_card(&departures::localized(d, language)), false);
-                c.set_margin_start(18);
-                c.set_margin_end(18);
+                c.set_margin_start(20);
+                c.set_margin_end(20);
                 c.set_margin_top(6);
                 c.set_margin_bottom(6);
                 body.append(&c);
@@ -208,8 +208,8 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
             let n = stops.len();
             for (i, s) in stops.iter().enumerate() {
                 let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                row.set_margin_start(18);
-                row.set_margin_end(18);
+                row.set_margin_start(20);
+                row.set_margin_end(20);
                 row.set_size_request(-1, 52);
                 row.append(&crate::ui::trip::route_line(i == 0, i + 1 == n, false, false));
                 let col = gtk::Box::new(gtk::Orientation::Vertical, 1);

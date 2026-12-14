@@ -188,8 +188,8 @@ pub fn open(win: &Window, line: LineKey, direction: String, trip: String, date: 
             }
             // The line: badge and description, trip number, day, on the road.
             let head = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-            head.set_margin_start(18);
-            head.set_margin_end(18);
+            head.set_margin_start(20);
+            head.set_margin_end(20);
             head.set_margin_top(8);
             head.set_margin_bottom(8);
             head.append(&transit::key_badge(&line, true, 44));
@@ -204,8 +204,8 @@ pub fn open(win: &Window, line: LineKey, direction: String, trip: String, date: 
             body.append(&widgets::row_button(&head, move || crate::ui::line::open(&w, l.clone(), Some(d.clone()))));
             for dis in &st.disruptions {
                 let b = widgets::card(&transit::disruption_banner(dis), false);
-                b.set_margin_start(18);
-                b.set_margin_end(18);
+                b.set_margin_start(20);
+                b.set_margin_end(20);
                 b.set_margin_top(4);
                 b.set_margin_bottom(4);
                 body.append(&b);
@@ -461,8 +461,8 @@ fn ask_alert(win: &Window, stop_name: &str, mine: Option<TripStop>, req: Rc<dyn 
 /// One stop of the trip: the route line with a dot (bigger for your stop), name, town and time.
 fn stop_row(s: &TripStop, first: bool, last: bool, passed: bool, mine: bool) -> gtk::Box {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    row.set_margin_start(18);
-    row.set_margin_end(18);
+    row.set_margin_start(20);
+    row.set_margin_end(20);
     row.set_size_request(-1, 52);
     if passed && !mine {
         row.add_css_class("passed");

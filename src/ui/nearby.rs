@@ -58,7 +58,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let handle_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     handle_box.append(&gtk::Box::builder().css_classes(["sheet-handle"]).halign(gtk::Align::Center).build());
     let sheet_label = widgets::label(t("Stops near you"));
-    sheet_label.set_margin_start(18);
+    sheet_label.set_margin_start(20);
     sheet_label.set_margin_top(6);
     sheet_label.set_margin_bottom(6);
     handle_box.append(&sheet_label);
@@ -130,7 +130,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 NearbyState::Locating => {
                     let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
                     let l = widgets::text(t("Finding where you are…"), &["dim-label"]);
-                    l.set_margin_start(18);
+                    l.set_margin_start(20);
                     b.append(&l);
                     b.append(&widgets::loading());
                     content.append(&b);
@@ -177,8 +177,8 @@ pub fn tab(win: &Window) -> gtk::Widget {
                         list.append(&crate::ui::search::stop_result_row(&win, &s.entity(), &s.id, s.name.as_deref().unwrap_or(&s.id), None, s.metres().map(|m| f("{a0} m", &[("a0", &m)]))));
                     }
                     let foot = widgets::text(&f("Stops within {a0} metres, closest first.", &[("a0", &radius)]), &["dim-label", "caption"]);
-                    foot.set_margin_start(18);
-                    foot.set_margin_end(18);
+                    foot.set_margin_start(20);
+                    foot.set_margin_end(20);
                     foot.set_margin_top(12);
                     foot.set_margin_bottom(12);
                     list.append(&foot);
@@ -394,7 +394,7 @@ fn departures_board(win: &Window, stops: &[ApiNearbyStop]) -> gtk::Box {
             widgets::clear(&list);
             if rows.is_empty() {
                 let l = widgets::text(failed.as_deref().unwrap_or(t("No departures coming up")), &["dim-label"]);
-                l.set_margin_start(18);
+                l.set_margin_start(20);
                 l.set_margin_top(16);
                 list.append(&l);
                 return;

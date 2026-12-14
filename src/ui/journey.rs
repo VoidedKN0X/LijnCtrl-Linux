@@ -188,8 +188,8 @@ fn map_preview(win: &Window, j: &Journey, index: usize) -> gtk::Widget {
 pub fn open(win: &Window, index: usize) {
     let Some(j) = crate::ui::plan::results().get(index).cloned() else { return gone(win, t("Route")) };
     let body = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    body.set_margin_start(18);
-    body.set_margin_end(18);
+    body.set_margin_start(20);
+    body.set_margin_end(20);
     body.set_margin_bottom(32);
     body.append(&crate::ui::plan::journey_card(&j, None));
     if j.legs.iter().any(|l| !l.is_walk()) && j.end() > time::now() {
@@ -255,8 +255,8 @@ pub fn open_route_map(win: &Window, index: usize) {
             }
             let w = win.clone();
             let card = crate::ui::plan::journey_card(j, Some(Rc::new(move || open(&w, sel))));
-            card.set_margin_start(18);
-            card.set_margin_end(18);
+            card.set_margin_start(20);
+            card.set_margin_end(20);
             bottom.append(&card);
         })
     };
