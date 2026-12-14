@@ -10,6 +10,7 @@ description = "LijnCtrl for Linux phones: live De Lijn bus and tram departures (
 maps = ["dep:shumate"]
 
 [dependencies]
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }
 gio = { version = "0.22", features = ["v2_70"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }

@@ -115,9 +115,22 @@ pub fn page(win: &Window) -> adw::NavigationPage {
         stack.add_titled_with_icon(&tv, Some(name), title, icon);
     }
     let bar = tab_bar(&stack, &tabs);
+    // The bar floats over the page with the page blurred behind it (blurbar.rs).
+    // What the bar blurs gets the page colour, so nothing sharp shows through the blur.
+    stack.add_css_class("ctrl-blur-source");
+    let bar = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar.set_halign(gtk::Align::Center);
+    bar.set_valign(gtk::Align::End);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);
+    // LIJNCTRL_TEST_FRAMES=12 (test instances): after 12 s, scrolls the visible tab for 4 s and prints
+    // the frame times (with or without blur: CTRL_BLUR=0).
+    if crate::app_id().ends_with(".Test") {
+        if let Some(secs) = std::env::var("LIJNCTRL_TEST_FRAMES").ok().and_then(|v| v.parse().ok()) {
+            crate::ui::frametest::schedule(&stack, secs);
+        }
+    }
     win.set_tabs(Some(stack.clone()));
     let tv = adw::ToolbarView::new();
     let h = adw::HeaderBar::builder().show_title(false).build();

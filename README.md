@@ -74,7 +74,7 @@ Dutch, French and German.
 **Ctrl Tonal look**, as in LijnCtrl 0.30 for Android: every screen built from deep tones of one colour
 family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
 the background with icons in small tiles, the next departure inside a glowing ring that fills as it
-gets closer, and the floating pill tab bar (see-through in the bar tone; the selected tab on a soft
+gets closer, and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft
 accent block with its name). Light, dark and pure black follow Phosh's dark-style setting or your
 choice. **Colour from wallpaper** (on by default) takes the tones from the phone's accent colour,
 otherwise from LijnCtrl's own yellow; **Reduce transparency** makes the tab bar solid. Switches and
@@ -104,9 +104,7 @@ GNOME Settings), keeping other apps' floating windows off the PIN screen (Waylan
 confirming "Forgot PIN?" with the phone's screen lock (Phosh offers apps no such prompt; LijnCtrl asks
 for a fingerprint first when one is enrolled). **Colour from wallpaper**: Phosh offers apps no
 wallpaper colours (Material You), so LijnCtrl works its tones out from the accent colour chosen in the
-phone's settings (libadwaita's system accent) the same way Android does from its own colour. **The tab
-bar's blur**: GTK can't blur what scrolls under a widget, so the bar is the same see-through bar tone
-without the blur (solid with Reduce transparency). **The ring's glow** is drawn as soft wide strokes,
+phone's settings (libadwaita's system accent) the same way Android does from its own colour. **The ring's glow** is drawn as soft wide strokes,
 as GTK has no blur for drawn shapes. **The app icon** is the Android one on its dark tile: a desktop
 icon can't switch between the light and dark tile with the theme, and Phosh has no themed (monochrome)
 icons.
@@ -131,7 +129,9 @@ separated by commas), `LIJNCTRL_IMPORT=export.json`, `LIJNCTRL_SEARCH=gent`,
 `LIJNCTRL_SHOW_MAP=1`, `LIJNCTRL_NEARBY_BOARD=1`, `LIJNCTRL_TEST_ALERT=2` (on a trip page),
 `LIJNCTRL_TEST_GUIDE=1` (on a route page) and `LIJNCTRL_CHECK_DISRUPTIONS=1`. `LIJNCTRL_TEST=1` runs a
 separate test instance (app id `com.vknxworks.LijnCtrl.Test`, its own keyring items and D-Bus name);
-use it with temporary `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`.
+use it with temporary `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`. There, `LIJNCTRL_TEST_FRAMES=12` scrolls
+the visible tab for 4 s after 12 s and prints the frame times (`CTRL_BLUR=0` turns the tab bar's blur
+off, `CTRL_BLUR_RADIUS=20` sets its radius).
 
 License: GPL-3.0-only, like LijnCtrl. © VKNXWorks. LijnCtrl isn't made or endorsed by De Lijn;
 departures, stops and disruptions come from [De Lijn's open data](https://data.delijn.be/). Map data
