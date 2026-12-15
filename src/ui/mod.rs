@@ -54,6 +54,9 @@ pub fn open_target(win: &Window, target: &str) {
     }
 }
 pub mod blurbar;
+pub mod release;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
+#[cfg(feature = "testhooks")]
+pub mod soak;
 pub mod glow;

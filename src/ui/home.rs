@@ -168,6 +168,18 @@ pub fn run_pending(win: &Window) {
 /// Runs what was waiting for the tabs: a launch request, and the test hooks.
 pub fn after_start(win: &Window) {
     run_pending(win);
+    // LIJNCTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab or screen, for long runs.
+    #[cfg(feature = "testhooks")]
+    {
+        let steps = ["stops", "nearby", "stop/2/200553", "plan", "line/2/4", "search", "settings", "timetable/2/200553", "you", "go/HOME", "town/44021/Gent"]
+            .into_iter()
+            .map(|t| {
+                let w = win.clone();
+                (t, std::rc::Rc::new(move || crate::ui::open_target(&w, t)) as std::rc::Rc<dyn Fn()>)
+            })
+            .collect();
+        crate::ui::soak::start(win.widget(), "LIJNCTRL_TEST_SOAK", "LIJNCTRL_TEST_FONT", steps);
+    }
     // For checking screens on a device: LIJNCTRL_TAB=plan, LIJNCTRL_PAGE=you|settings|stop/2/200553|…
     if let Ok(t) = crate::hook!("LIJNCTRL_TAB") {
         win.select_tab(&t);

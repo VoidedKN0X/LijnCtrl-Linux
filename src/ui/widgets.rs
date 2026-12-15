@@ -280,7 +280,9 @@ pub fn empty(icon: &str, title: &str, body: Option<&str>) -> adw::StatusPage {
 
 pub fn empty_with_button(icon: &str, title: &str, body: Option<&str>, button: &str, on: impl Fn() + 'static) -> adw::StatusPage {
     let s = empty(icon, title, body);
-    let b = gtk::Button::builder().label(button).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+    let b = gtk::Button::builder().halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+    // Wraps with large text instead of widening the screen.
+    b.set_child(Some(&gtk::Label::builder().label(button).wrap(true).justify(gtk::Justification::Center).build()));
     b.connect_clicked(move |_| on());
     s.set_child(Some(&b));
     s
@@ -312,7 +314,7 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).label(label).icon_name(i).build())),
         None => b.set_label(label),
     }
     b.connect_clicked(on);
@@ -374,6 +376,7 @@ pub fn open_url(win: &Window, url: &str) {
 pub fn clear(b: &gtk::Box) {
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        crate::ui::release::removed(&c);
     }
 }
 
@@ -407,7 +410,7 @@ pub fn square_button(icon: &str, tooltip: &str, on: impl Fn(&gtk::Button) + 'sta
 pub fn secondary(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["secondary"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).label(label).icon_name(i).build())),
         None => b.set_label(label),
     }
     b.connect_clicked(on);
@@ -429,18 +432,23 @@ pub fn section_title(text: &str) -> gtk::Label {
 pub fn every(owner: &impl IsA<gtk::Widget>, every: u32, tick: impl Fn() + 'static) {
     let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
     let tick = Rc::new(tick);
+    // The timer holds the tick only weakly (the owner keeps it), or the tick, holding the owner's
+    // screen, would keep it and itself running for ever after the screen closed.
+    let weak_tick = crate::ui::release::tie(owner, tick.clone());
     let last = Rc::new(std::cell::Cell::new(crate::time::now()));
     {
-        let (tick, last) = (tick.clone(), last.clone());
+        let (tick, last) = (Rc::downgrade(&tick), last.clone());
         owner.upcast_ref::<gtk::Widget>().connect_map(move |_| {
+            let Some(tick) = tick.upgrade() else { return };
             if crate::time::now() - last.get() >= every as i64 {
                 last.set(crate::time::now());
                 tick();
             }
         });
     }
+    drop(tick);
     glib::timeout_add_seconds_local(every, move || {
-        let Some(w) = weak.upgrade() else { return glib::ControlFlow::Break };
+        let (Some(w), Some(tick)) = (weak.upgrade(), weak_tick.upgrade()) else { return glib::ControlFlow::Break };
         let visible = w.is_mapped() && w.root().and_downcast::<gtk::Window>().is_some_and(|r| r.is_visible());
         if visible && !crate::data::lock::enabled_and_locked() {
             last.set(crate::time::now());

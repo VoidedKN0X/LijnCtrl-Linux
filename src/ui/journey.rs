@@ -262,6 +262,10 @@ pub fn open_route_map(win: &Window, index: usize) {
         })
     };
     show.replace(Some(s.clone()));
+    {
+        let show = show.clone();
+        crate::ui::release::on_close(&page, move || drop(show.take()));
+    }
     s(index);
     win.push(&page);
 }

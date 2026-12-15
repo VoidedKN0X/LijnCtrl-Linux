@@ -596,8 +596,10 @@ pub fn sort_lines(keys: &mut [LineKey]) {
 /// Repaints `f` every 10 seconds while `owner` is on screen (so "4 min" counts down on its own).
 pub fn tick_now(owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
+    // Held weakly by the timer, kept by the owner (release.rs), so a closed screen stops it.
+    let f = crate::ui::release::tie(owner, std::rc::Rc::new(f));
     glib::timeout_add_seconds_local(10, move || {
-        let Some(w) = weak.upgrade() else { return glib::ControlFlow::Break };
+        let (Some(w), Some(f)) = (weak.upgrade(), f.upgrade()) else { return glib::ControlFlow::Break };
         if w.is_mapped() {
             f();
         }

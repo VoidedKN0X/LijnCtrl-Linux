@@ -312,6 +312,11 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
         filter_btn.connect_clicked(move |_| edit_filter(&w, &key, &state.borrow().served));
     }
     retry.replace(Some(load.clone()));
+    // `retry` holds the loader, which holds the screen: let go of it with the screen.
+    {
+        let retry = retry.clone();
+        crate::ui::release::on_close(&page, move || drop(retry.take()));
+    }
     render();
     load();
     {
@@ -525,6 +530,8 @@ pub fn open_timetable(win: &Window, key: StopKey, name: Option<String>) {
         })
     };
     render.replace(Some(r.clone()));
+    // The render closure refers to itself through `render`: let go of it with the screen.
+    crate::ui::release::on_close(&page, move || drop(render.take()));
     load();
     win.push(&page);
 }

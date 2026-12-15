@@ -21,9 +21,10 @@ pub fn open(win: &Window) {
     badge.set_size_request(68, 68);
     header.append(&badge);
     let names = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    names.set_hexpand(true);
     names.set_valign(gtk::Align::Center);
     names.append(&gtk::Label::builder().label("LijnCtrl").xalign(0.0).css_classes(["title-2"]).build());
-    let count = gtk::Label::builder().xalign(0.0).css_classes(["mono", "dim-label"]).build();
+    let count = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["mono", "dim-label"]).build();
     names.append(&count);
     header.append(&names);
     body.append(&header);

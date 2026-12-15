@@ -459,7 +459,11 @@ fn error_message(code: u16, body: &[u8]) -> String {
 }
 
 /// GET base+path with the key; the raw body.
+/// At most this many De Lijn requests at once (a long list of saved or nearby stops asks for each).
+static GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(6);
+
 pub async fn get_raw(path: &str, query: &[(&str, String)], key: Option<String>) -> anyhow::Result<Vec<u8>> {
+    let _turn = GATE.acquire().await;
     let k = match key.or_else(crate::data::apikey::current) {
         Some(k) if !k.is_empty() => k,
         _ => return fail(0, t("No API key set up")),

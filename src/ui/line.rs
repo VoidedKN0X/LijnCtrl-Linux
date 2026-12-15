@@ -311,6 +311,14 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
         })
     };
     load_direction.replace(Some(ld.clone()));
+    // The loaders refer to themselves through these cells: let go of them with the screen.
+    {
+        let (a, b) = (load_direction.clone(), render.clone());
+        crate::ui::release::on_close(&page, move || {
+            a.take();
+            b.take();
+        });
+    }
     ld();
     // Live vehicles every 30 seconds; the map's targets every two minutes.
     {
