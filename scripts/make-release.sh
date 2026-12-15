@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/LijnCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/lijnctrl "$R/"
-cp data/com.vknxworks.LijnCtrl.desktop data/icons/com.vknxworks.LijnCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.LijnCtrl.desktop data/com.vknxworks.LijnCtrl.metainfo.xml data/icons/com.vknxworks.LijnCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs LijnCtrl for the current user (no root). Run on the phone:  sh install.sh
