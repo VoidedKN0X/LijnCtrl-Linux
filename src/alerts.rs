@@ -778,14 +778,16 @@ pub fn apply() {
 
 fn set_autostart(on: bool) {
     let dir = glib::user_config_dir().join("autostart");
-    let file = dir.join("com.vknxworks.LijnCtrl.Background.desktop");
+    // A test instance (LIJNCTRL_TEST) has its own entry, never the installed app's.
+    let file = dir.join(format!("{}.Background.desktop", crate::app_id()));
     if !on {
         let _ = std::fs::remove_file(file);
         return;
     }
     let exe = installed_exe();
+    let test = if crate::app_id().ends_with(".Test") { "env LIJNCTRL_TEST=1 " } else { "" };
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts\nExec={exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
+    let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts\nExec={test}{exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
 }
 
 /// Called once at start-up.

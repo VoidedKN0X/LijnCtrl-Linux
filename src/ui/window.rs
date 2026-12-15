@@ -138,7 +138,12 @@ impl Window {
             "unreadable" => crate::ui::setup::unreadable_page(self),
             _ => crate::ui::home::page(self),
         };
+        // The screens it replaces are freed (release.rs), like closed ones.
+        let old: Vec<gtk::Widget> = self.0.nav.navigation_stack().iter::<gtk::Widget>().flatten().collect();
         self.0.nav.replace(&[page]);
+        for p in old {
+            crate::ui::release::removed(&p);
+        }
         if want == "home" {
             crate::ui::home::after_start(self);
         }
