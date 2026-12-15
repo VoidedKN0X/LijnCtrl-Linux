@@ -40,6 +40,24 @@
     <control>keyboard</control>
     <control>pointing</control>
   </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/VoidedKN0X/LijnCtrl-Linux/main/data/screenshots/1-nearby.png</image>
+      <caption>Stops near you on the map</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/LijnCtrl-Linux/main/data/screenshots/2-departures.png</image>
+      <caption>Live departures and disruptions at a stop</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/LijnCtrl-Linux/main/data/screenshots/3-line.png</image>
+      <caption>A line with its stops and live vehicles</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/LijnCtrl-Linux/main/data/screenshots/4-plan.png</image>
+      <caption>Plan a route</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.0.5" date="2026-12-15">
