@@ -785,7 +785,10 @@ fn set_autostart(on: bool) {
         return;
     }
     let exe = installed_exe();
+    #[cfg(feature = "testhooks")]
     let test = if crate::app_id().ends_with(".Test") { "env LIJNCTRL_TEST=1 " } else { "" };
+    #[cfg(not(feature = "testhooks"))]
+    let test = "";
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts\nExec={test}{exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
 }
