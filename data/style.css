@@ -169,3 +169,5 @@ headerbar.ctrl-backbar button.flat { min-width: 40px; min-height: 40px; }
 .sheet { border-radius: 26px 26px 0 0; background: var(--card-bg-color); }
 .sheet-handle { min-width: 36px; min-height: 4px; border-radius: 2px; background: var(--ctrl-stopped); margin: 8px 0 4px 0; }
 .prompt-card { padding: 16px; }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }

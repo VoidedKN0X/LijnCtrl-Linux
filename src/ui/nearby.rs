@@ -125,7 +125,18 @@ pub fn tab(win: &Window) -> gtk::Widget {
             };
             match state.borrow().clone() {
                 NearbyState::Idle => {
-                    let v = widgets::empty_with_button("find-location-symbolic", t("Stops near you"), Some(t("LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept.")), t("Find stops near me"), retry);
+                    // The sheet's heading already says "Stops near you": the button comes first, so it
+                    // shows in the sheet's first height (a big icon and title filled it, and the
+                    // button was cut off below).
+                    let v = gtk::Box::new(gtk::Orientation::Vertical, 12);
+                    v.set_margin_start(20);
+                    v.set_margin_end(20);
+                    v.set_margin_top(6);
+                    let b = gtk::Button::builder().halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+                    b.set_child(Some(&gtk::Label::builder().label(t("Find stops near me")).wrap(true).justify(gtk::Justification::Center).build()));
+                    b.connect_clicked(move |_| retry());
+                    v.append(&b);
+                    v.append(&widgets::text(t("LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept."), &["dim-label", "caption"]));
                     content.append(&widgets::scroll_plain(&v));
                 }
                 NearbyState::Locating => {
