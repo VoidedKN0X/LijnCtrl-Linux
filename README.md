@@ -1,6 +1,6 @@
 # LijnCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/LijnCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/LijnCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/LijnCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/LijnCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/LijnCtrl-Linux?label=release)](https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native GTK4/libadwaita version of [LijnCtrl](https://github.com/VoidedKN0X/LijnCtrl), live
 [De Lijn](https://www.delijn.be/) bus and tram departures for your stops, for Linux phones
@@ -15,33 +15,6 @@ No Android runtime, no emulation, no web view.
   <img src="data/screenshots/2-departures.png" width="200" alt="Live departures and disruptions at a stop">
   <img src="data/screenshots/3-line.png" width="200" alt="A line with its stops and live vehicles">
 </p>
-
-## Install on your phone (postmarketOS / Alpine, aarch64)
-
-**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
-
-```sh
-sudo apk add lijnctrl
-```
-
-It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
-
-**Or by hand, from a release:**
-
-Download `LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
-[latest release](https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/latest), then on the phone:
-
-```sh
-sudo apk add gtk4.0 libadwaita libshumate gnome-keyring geoclue
-tar xzf LijnCtrl-Linux-*-aarch64-alpine.tar.gz && cd LijnCtrl-Linux-*-aarch64-alpine
-sh install.sh
-```
-
-On postmarketOS with Phosh these packages are normally there already. You need a free De Lijn API
-key: make an account on [data.delijn.be](https://data.delijn.be/), subscribe to the free **Open
-Data** product, copy your primary key and paste it into LijnCtrl at first start. For live buses and
-trams on the maps, also subscribe to the free **GTFS Realtime** product and add that key (at first
-start or under Settings).
 
 ## Features
 
@@ -129,6 +102,52 @@ as GTK has no blur for drawn shapes. **The app icon** is the Android one on its 
 icon can't switch between the light and dark tile with the theme, and Phosh has no themed (monochrome)
 icons.
 
+## Install on your phone (postmarketOS / Alpine, aarch64)
+
+**With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
+
+```sh
+sudo apk add lijnctrl
+```
+
+It installs in `/usr` with everything it needs, and updates with the rest of the system (`sudo apk upgrade`, or GNOME Software's updates).
+
+**Or by hand, from a release:**
+
+Download `LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz` from the
+[latest release](https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/latest), then on the phone:
+
+```sh
+sudo apk add gtk4.0 libadwaita libshumate gnome-keyring geoclue
+tar xzf LijnCtrl-Linux-*-aarch64-alpine.tar.gz && cd LijnCtrl-Linux-*-aarch64-alpine
+sh install.sh
+```
+
+On postmarketOS with Phosh these packages are normally there already. You need a free De Lijn API
+key: make an account on [data.delijn.be](https://data.delijn.be/), subscribe to the free **Open
+Data** product, copy your primary key and paste it into LijnCtrl at first start. For live buses and
+trams on the maps, also subscribe to the free **GTFS Realtime** product and add that key (at first
+start or under Settings).
+
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/LijnCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+LijnCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/LijnCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
 ## Build
 
 Building from source, the tests and the test hooks: see [DEVELOPMENT.md](DEVELOPMENT.md).
@@ -196,13 +215,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
+## License
 
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify LijnCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/LijnCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+LijnCtrl for Linux is free software under the GNU General Public License v3 (GPL-3.0-only). See [LICENSE](LICENSE).
