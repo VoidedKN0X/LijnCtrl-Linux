@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-22)
+
+With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about a quarter of the processor time it did (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
+
 ## v1.0.8 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar. On Nearby, the button to find stops near you is visible right away instead of being cut off.
