@@ -438,7 +438,29 @@ pub fn every(owner: &impl IsA<gtk::Widget>, every: u32, tick: impl Fn() + 'stati
     let last = Rc::new(std::cell::Cell::new(crate::time::now()));
     {
         let (tick, last) = (Rc::downgrade(&tick), last.clone());
-        owner.upcast_ref::<gtk::Widget>().connect_map(move |_| {
+        // Also when LijnCtrl comes back in front of another app (the window was suspended: nothing
+        // was fetched meanwhile). The window is known once the owner is on screen.
+        let hooked = std::cell::Cell::new(false);
+        owner.upcast_ref::<gtk::Widget>().connect_map(move |o| {
+            if !hooked.replace(true) {
+                if let Some(win) = o.root().and_downcast::<gtk::Window>() {
+                    let (tick, last, weak) = (tick.clone(), last.clone(), o.downgrade());
+                    let id = win.connect_suspended_notify(move |x| {
+                        let (Some(tick), Some(o)) = (tick.upgrade(), weak.upgrade()) else { return };
+                        if !x.is_suspended() && o.is_mapped() && !crate::data::lock::enabled_and_locked() && crate::time::now() - last.get() >= every as i64 {
+                            last.set(crate::time::now());
+                            tick();
+                        }
+                    });
+                    // The handler goes with the owner.
+                    let (ww, id) = (win.downgrade(), std::cell::RefCell::new(Some(id)));
+                    o.connect_destroy(move |_| {
+                        if let (Some(w), Some(id)) = (ww.upgrade(), id.take()) {
+                            w.disconnect(id);
+                        }
+                    });
+                }
+            }
             let Some(tick) = tick.upgrade() else { return };
             if crate::time::now() - last.get() >= every as i64 {
                 last.set(crate::time::now());
@@ -449,7 +471,8 @@ pub fn every(owner: &impl IsA<gtk::Widget>, every: u32, tick: impl Fn() + 'stati
     drop(tick);
     glib::timeout_add_seconds_local(every, move || {
         let (Some(w), Some(tick)) = (weak.upgrade(), weak_tick.upgrade()) else { return glib::ControlFlow::Break };
-        let visible = w.is_mapped() && w.root().and_downcast::<gtk::Window>().is_some_and(|r| r.is_visible());
+        // On screen: mapped, and the window not behind another app or on a locked phone (suspended).
+        let visible = w.is_mapped() && w.root().and_downcast::<gtk::Window>().is_some_and(|r| r.is_visible() && !r.is_suspended());
         if visible && !crate::data::lock::enabled_and_locked() {
             last.set(crate::time::now());
             tick();

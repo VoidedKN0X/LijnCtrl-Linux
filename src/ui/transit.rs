@@ -331,6 +331,28 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
 
 // ---------------------------------------------------------------- the hero
 
+thread_local! {
+    /// The rings drawn lately (by what they say), with the second they were last drawn.
+    static RINGS: std::cell::RefCell<std::collections::HashMap<String, i64>> = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// How long a ring counts as "still on screen" after it was drawn (the boards redraw every 10 s).
+const RING_KEPT_S: i64 = 15;
+
+/// True when no ring saying `key` was drawn in the last [RING_KEPT_S] seconds (so this one fills up
+/// from empty); either way it is noted as drawn now.
+fn ring_is_new(key: &str) -> bool {
+    ring_is_new_at(key, gtk::glib::monotonic_time() / 1_000_000)
+}
+
+fn ring_is_new_at(key: &str, now: i64) -> bool {
+    RINGS.with(|m| {
+        let mut m = m.borrow_mut();
+        m.retain(|_, t| now - *t < RING_KEPT_S);
+        m.insert(key.to_string(), now).is_none()
+    })
+}
+
 /// A ring that fills as the departure gets closer (CtrlHeroRing), with the minutes inside: the share
 /// in the accent, a sweep from the accent to a lighter tint and back, over soft wide strokes for the
 /// glow. 236 by 236 with an 18 wide stroke, filling up over 0.9 s.
@@ -399,14 +421,21 @@ fn ring(fraction: f64, value: &str, unit: Option<&str>, label: &str) -> gtk::Ove
             let _ = cr.stroke();
         }
     });
-    // Fills up like the Android ring (tween 900 ms), and is drawn again when the palette changes.
-    let begin = std::time::Instant::now();
-    da.add_tick_callback(move |a, _| {
-        let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
-        shown.set(target * (1.0 - (1.0 - p).powi(3)));
-        a.queue_draw();
-        if p >= 1.0 { gtk::glib::ControlFlow::Break } else { gtk::glib::ControlFlow::Continue }
-    });
+    // Fills up like the Android ring (tween 900 ms) when it first shows, and is drawn again when the
+    // palette changes. The boards are drawn anew every 10 seconds for the countdown: a ring that was
+    // on screen a moment ago just takes its new length (filling up again each time kept the phone
+    // drawing 120 pictures a second for a good part of every ten).
+    if ring_is_new(&format!("{label}\u{1}{}", unit.unwrap_or(""))) {
+        let begin = std::time::Instant::now();
+        da.add_tick_callback(move |a, _| {
+            let p = (begin.elapsed().as_secs_f64() / 0.9).min(1.0);
+            shown.set(target * (1.0 - (1.0 - p).powi(3)));
+            a.queue_draw();
+            if p >= 1.0 { gtk::glib::ControlFlow::Break } else { gtk::glib::ControlFlow::Continue }
+        });
+    } else {
+        shown.set(target);
+    }
     crate::theme::redraw_on_change(&da);
     let inside = gtk::Box::new(gtk::Orientation::Vertical, 0);
     inside.set_halign(gtk::Align::Center);
@@ -600,9 +629,27 @@ pub fn tick_now(owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     let f = crate::ui::release::tie(owner, std::rc::Rc::new(f));
     glib::timeout_add_seconds_local(10, move || {
         let (Some(w), Some(f)) = (weak.upgrade(), f.upgrade()) else { return glib::ControlFlow::Break };
-        if w.is_mapped() {
+        if w.is_mapped() && !w.root().and_downcast::<gtk::Window>().is_some_and(|r| r.is_suspended()) {
             f();
         }
         glib::ControlFlow::Continue
     });
+}
+
+#[cfg(test)]
+mod ring_tests {
+    use super::*;
+
+    #[test]
+    fn a_ring_fills_up_once_not_at_every_redraw() {
+        assert!(ring_is_new_at("Tram 1\u{1}min", 100));
+        // The countdown's redraws every 10 s, and the refresh every 30 s: no new fill.
+        assert!(!ring_is_new_at("Tram 1\u{1}min", 110));
+        assert!(!ring_is_new_at("Tram 1\u{1}min", 120));
+        // Another ring is its own.
+        assert!(ring_is_new_at("Bus 70\u{1}min", 121));
+        // Gone from the screen for a while (another tab, the app behind another one): fills up again.
+        assert!(ring_is_new_at("Tram 1\u{1}min", 120 + RING_KEPT_S));
+        assert_eq!(RINGS.with(|m| m.borrow().len()), 2);
+    }
 }

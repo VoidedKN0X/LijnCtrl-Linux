@@ -140,6 +140,7 @@
 "Import this file?": "Importer ce fichier ?",
 "Imported": "Importé",
 "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Garde LijnCtrl actif après sa fermeture et le lance à la connexion, pour les alertes. Désactivé : pas d'alertes de bus ni de perturbations quand il est fermé.",
+"NtfyCtrl checks for disruptions every half hour, so LijnCtrl only stays running while a bus alert is set. Off: no bus or disruption alerts while it's closed.": "NtfyCtrl vérifie les perturbations toutes les demi-heures : LijnCtrl ne reste actif que tant qu'une alerte de bus est réglée. Désactivé : pas d'alertes de bus ni de perturbations quand il est fermé.",
 "Language of disruption messages": "Langue des messages de perturbation",
 "Leave at": "Partir à",
 "Leave now": "Partir maintenant",

@@ -46,6 +46,7 @@ pub fn open_target(win: &Window, target: &str) {
         "pick-from" => plan::pick_place(win, true, None, false),
         "pick-to" => plan::pick_place(win, false, None, false),
         "you" => you::open(win),
+        "toast" => win.toast("A message that is long enough to wrap over two lines"),
         "settings" => settings::open(win),
         "apikey" => setup::open_change_key(win),
         "gtfs" => setup::open_gtfs_key(win),

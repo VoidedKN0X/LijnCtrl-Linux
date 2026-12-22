@@ -30,6 +30,7 @@ mod api;
 mod data;
 mod i18n;
 mod location;
+mod ntfyctrl;
 mod repo;
 mod rt;
 mod theme;
@@ -93,6 +94,8 @@ fn main() -> gtk::glib::ExitCode {
         });
         app.add_action(&open);
         alerts::start(app);
+        // NtfyCtrl's timer wakes LijnCtrl (without a window) for the disruption check.
+        ntfyctrl::install_action(app, alerts::on_wake);
     });
     app.connect_command_line(|app, cl| {
         let args: Vec<String> = cl.arguments().iter().map(|a| a.to_string_lossy().to_string()).collect();

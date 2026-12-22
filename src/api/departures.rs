@@ -249,4 +249,43 @@ mod tests {
         assert_eq!(m.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), vec!["a", "b"]);
         assert_eq!(m[0].predicted, Some(1100));
     }
+
+    /// A cancelled trip stays on the board, once, and doesn't come back from the timetable.
+    #[test]
+    fn cancelled_trips() {
+        let mut gone = dep("a", 1000, None);
+        gone.cancelled = true;
+        // The timetable knows the same passage under another id (same line, trip, direction, stop).
+        let mut twin = dep("a", 1000, None);
+        twin.id = "timetable-17".into();
+        let m = merge(&[gone.clone()], &[twin, dep("b", 1300, None)], 900, 5);
+        assert_eq!(m.iter().map(|d| (d.id.as_str(), d.cancelled)).collect::<Vec<_>>(), vec![("a", true), ("b", false)]);
+        // Still shown just after its time, as a departure that just left is.
+        assert_eq!(merge(&[gone], &[], 1050, 5).len(), 1);
+    }
+
+    /// Live times decide the order and what has left; the timetable only fills the gaps.
+    #[test]
+    fn order_and_cutoff() {
+        // "a" runs late and now leaves after "b"; "c" left more than a minute ago; "d" left 30 s ago.
+        let live = vec![dep("a", 1000, Some(1500)), dep("c", 700, Some(800)), dep("d", 850, Some(870))];
+        let tt = vec![dep("b", 1200, None), dep("a", 1000, None), dep("e", 839, None), dep("f", 3000, None)];
+        let m = merge(&live, &tt, 900, 10);
+        assert_eq!(m.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), vec!["d", "b", "a", "f"]);
+        assert_eq!(m[2].delay_minutes(), Some(8));
+        assert_eq!(merge(&live, &tt, 900, 2).len(), 2);
+        assert!(merge(&[], &[], 900, 5).is_empty());
+    }
+
+    /// Late evening in Belgium: the trips after midnight follow the ones before it.
+    #[test]
+    fn across_midnight() {
+        let day = crate::time::Date { y: 2026, m: 10, d: 24 };
+        let (t2355, t0005, t0230) = (crate::time::at(day, 23, 55), crate::time::at(day, 24, 5), crate::time::at(day, 26, 30));
+        let mut night = dep("n", t0005, Some(t0005 + 120));
+        night.service_date = Some(day.to_string());
+        let m = merge(&[night], &[dep("late", t0230, None), dep("eve", t2355, None)], crate::time::at(day, 23, 50), 5);
+        assert_eq!(m.iter().map(|d| crate::time::clock(d.time())).collect::<Vec<_>>(), vec!["23:55", "00:07", "02:30"]);
+        assert_eq!(crate::time::local(m[1].time()).date, day.plus(1));
+    }
 }

@@ -86,6 +86,11 @@ api.transitous.org; map tiles come from tile.openstreetmap.org. No analytics or 
 While a bus alert waits, trip guidance runs or disruption alerts are on, LijnCtrl keeps running when
 you close its window, and starts at login (`--background`) so alerts survive a restart.
 
+With [NtfyCtrl](https://github.com/VoidedKN0X/NtfyCtrl-Linux) installed and switched on, LijnCtrl
+doesn't stay running for disruption alerts: NtfyCtrl's one small service wakes it every half hour
+(without a window), it checks, notifies and ends again. It then only stays running while a bus alert
+or trip guidance is set. Without NtfyCtrl everything works as described above.
+
 Not possible on Phosh: hiding the app in screenshots and in the app switcher (no such feature exists
 for apps there, so those two switches aren't offered), the Android 16 Live Update chip and progress
 bar for trip guidance (it is an ordinary notification that's updated), a different notification text

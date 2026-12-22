@@ -291,4 +291,47 @@ mod tests {
         assert_eq!(Date::from_days(days_from_civil(2024, 2, 29)).to_string(), "2024-02-29");
         assert_eq!(Date { y: 2026, m: 12, d: 13 }.weekday(), 6);
     }
+
+    /// The two nights the clock changes, in Belgian time, as the departure board meets them.
+    #[test]
+    fn clock_changes() {
+        let (spring, autumn) = (Date { y: 2026, m: 3, d: 29 }, Date { y: 2026, m: 10, d: 25 });
+        // The days are 23 and 25 hours long; the days around them 24.
+        assert_eq!(spring.plus(1).start() - spring.start(), 23 * 3600);
+        assert_eq!(autumn.plus(1).start() - autumn.start(), 25 * 3600);
+        assert_eq!(spring.start() - spring.plus(-1).start(), 24 * 3600);
+        // The last minute of winter time, then the first of summer time: one minute apart.
+        let a = parse_local(Some("2026-03-29T01:59:00")).unwrap();
+        let b = parse_local(Some("2026-03-29T03:00:00")).unwrap();
+        assert_eq!(b - a, 60);
+        assert_eq!((clock(a), clock(b), clock(a + 60)), ("01:59".to_string(), "03:00".to_string(), "03:00".to_string()));
+        // In autumn 02:00-02:59 comes twice; a written time in it means the second, winter-time one,
+        // and both show as the same clock time.
+        let before = parse_local(Some("2026-10-25T01:59:00")).unwrap();
+        let again = parse_local(Some("2026-10-25T02:30:00")).unwrap();
+        assert_eq!(again - before, 3600 + 31 * 60);
+        assert_eq!((clock(before + 31 * 60), clock(again)), ("02:30".to_string(), "02:30".to_string()));
+        assert_eq!(parse_local(Some("2026-10-25T03:00:00")).unwrap() - again, 30 * 60);
+        // Back and forth keeps the moment, on both sides of both changes.
+        for t in [a, b, before, again, spring.start(), autumn.plus(1).start()] {
+            let l = local(t);
+            let wall = l.date.days() * 86400 + (l.hour * 3600 + l.minute * 60 + l.second) as i64;
+            assert_eq!(local_to_utc(wall), t, "{}", rfc3339(t));
+        }
+    }
+
+    /// A trip after midnight: the next calendar day, also when the hour is written past 24.
+    #[test]
+    fn across_midnight() {
+        let d = Date { y: 2026, m: 12, d: 31 };
+        let late = at(d, 23, 58);
+        assert_eq!(local(late).date, d);
+        let next = local(late + 180);
+        assert_eq!((next.date, next.hour, next.minute), (Date { y: 2027, m: 1, d: 1 }, 0, 1));
+        assert_eq!(clock(late + 180), "00:01");
+        assert_eq!(at(d, 25, 10), at(d.plus(1), 1, 10));
+        assert_eq!(d.plus(1).to_string(), "2027-01-01");
+        assert_eq!(parse_local(Some("2027-01-01")).unwrap(), d.plus(1).start());
+        assert_eq!(parse_local(Some("2027-01-01T00:01")).unwrap(), late + 180);
+    }
 }

@@ -44,7 +44,9 @@ fn app() -> Option<adw::Application> {
 
 fn notify(id: &str, title: &str, body: &str, priority: gio::NotificationPriority, open: &str, stop_button: bool) {
     let Some(app) = app() else { return };
-    let n = gio::Notification::new(title);
+    // Through NtfyCtrl when it does the background work (a tap then reaches LijnCtrl even after the
+    // process that sent it has ended); otherwise the system's own way, as before.
+    let mut n = crate::ntfyctrl::Note::new(title);
     if !body.is_empty() {
         n.set_body(Some(body));
     }
@@ -54,7 +56,7 @@ fn notify(id: &str, title: &str, body: &str, priority: gio::NotificationPriority
     if stop_button {
         n.add_button(t("Stop"), "app.guide-stop");
     }
-    app.send_notification(Some(id), &n);
+    crate::ntfyctrl::send(&app, Some(id), &n);
 }
 
 /// Calls `f` when bus alerts or guidance change, while `owner` is alive.
@@ -371,6 +373,21 @@ fn next_seen(previous: &[String], found: &HashSet<String>, failed: &HashSet<Stri
 
 /// Looks once. The first look after turning alerts on only remembers what's already going on.
 pub fn check_disruptions(quiet: bool) {
+    check_disruptions_for(quiet, None);
+}
+
+/// NtfyCtrl's timer woke LijnCtrl (without a window when it wasn't running) for the half-hourly
+/// disruption check; the app is let go again when the check is done.
+pub fn on_wake(trigger: crate::ntfyctrl::Trigger, work: crate::ntfyctrl::Work) {
+    match trigger {
+        crate::ntfyctrl::Trigger::Check | crate::ntfyctrl::Trigger::CheckKind(_) if prefs::load().disruption_alerts => check_disruptions_for(false, Some(work)),
+        _ => work.finish(),
+    }
+}
+
+/// `work`: what keeps a process that was started only for this check alive; dropped (on every way
+/// out) when the check is over.
+fn check_disruptions_for(quiet: bool, work: Option<crate::ntfyctrl::Work>) {
     let Some(key) = apikey::get(apikey::Which::Api) else { return };
     if saved::state() != saved::State::Ready {
         return;
@@ -378,6 +395,7 @@ pub fn check_disruptions(quiet: bool) {
     let language = prefs::load().message_language_key().to_string();
     let data = saved::get();
     rt::spawn_local(async move {
+        let _work = work;
         let stops = data.stops.clone();
         let lines = data.lines.clone();
         let (found, failed, any_ok) = rt::run(async move {
@@ -557,7 +575,7 @@ fn stop_guide_quiet() {
         g.stopped.set(true);
     }
     if let Some(app) = app() {
-        app.withdraw_notification("guide");
+        crate::ntfyctrl::withdraw(&app, "guide");
     }
 }
 
@@ -744,7 +762,31 @@ async fn run_guide(g: Rc<Guide>) {
 /// disruption alerts are on.
 pub fn keeps_running() -> bool {
     let p = prefs::load();
-    p.run_in_background && (!all_alerts().is_empty() || guide_running() || p.disruption_alerts)
+    p.run_in_background && (!all_alerts().is_empty() || guide_running() || (p.disruption_alerts && !crate::ntfyctrl::in_use()))
+}
+
+/// NtfyCtrl's shared timer does the half-hourly disruption check (it is installed and switched on),
+/// so LijnCtrl doesn't stay running for it.
+pub fn via_ntfyctrl() -> bool {
+    crate::ntfyctrl::in_use()
+}
+
+/// What LijnCtrl hands to NtfyCtrl: the disruption check every 30 minutes; and that it still has to
+/// run itself (started at login) while a bus alert waits.
+fn registration(p: &prefs::Prefs, alerts_waiting: bool) -> crate::ntfyctrl::Registration {
+    crate::ntfyctrl::Registration {
+        name: "LijnCtrl",
+        enabled: p.run_in_background && (p.disruption_alerts || alerts_waiting),
+        topics: vec![],
+        check_every_min: if p.disruption_alerts { 30 } else { 0 },
+        first_check_after_s: 60,
+        push_min_gap_s: 0,
+        extra_checks: vec![],
+        resident: alerts_waiting,
+        background_args: vec!["--background".into()],
+        categories: vec![],
+        settings_action: "app.open::settings".into(),
+    }
 }
 
 /// Holds the app while it has work, starts it at login while alerts wait, and runs the half-hourly
@@ -761,19 +803,29 @@ pub fn apply() {
             *h = None;
         }
     });
+    let handed_over = crate::ntfyctrl::in_use();
+    let waiting = !all_alerts().is_empty();
+    if handed_over && p.run_in_background && (p.disruption_alerts || waiting) {
+        crate::ntfyctrl::register(&registration(&p, waiting));
+    } else {
+        crate::ntfyctrl::unregister();
+    }
     let timer_on = DISRUPTION_TIMER.with(|t| t.borrow().is_some());
-    if p.disruption_alerts && !timer_on {
+    // The check's own half-hourly timer runs only while LijnCtrl does the checking itself.
+    let want_timer = p.disruption_alerts && !handed_over;
+    if want_timer && !timer_on {
         let id = glib::timeout_add_seconds_local(30 * 60, || {
             check_disruptions(false);
             glib::ControlFlow::Continue
         });
         DISRUPTION_TIMER.with(|t| t.replace(Some(id)));
-    } else if !p.disruption_alerts && timer_on {
+    } else if !want_timer && timer_on {
         if let Some(id) = DISRUPTION_TIMER.with(|t| t.borrow_mut().take()) {
             id.remove();
         }
     }
-    set_autostart(p.run_in_background && (p.disruption_alerts || !all_alerts().is_empty()));
+    // With NtfyCtrl, it starts LijnCtrl at login when a bus alert waits; no entry of our own.
+    set_autostart(!handed_over && p.run_in_background && (p.disruption_alerts || waiting));
 }
 
 fn set_autostart(on: bool) {
@@ -805,7 +857,7 @@ pub fn start(app: &adw::Application) {
     });
     apply();
     tick();
-    if prefs::load().disruption_alerts && !lock::enabled() {
+    if prefs::load().disruption_alerts && !lock::enabled() && !crate::ntfyctrl::service_mode() {
         glib::timeout_add_seconds_local_once(20, || check_disruptions(false));
     }
 }
@@ -824,5 +876,35 @@ pub fn installed_exe() -> String {
         local.display().to_string()
     } else {
         name
+    }
+}
+
+#[cfg(test)]
+mod handover_tests {
+    use super::*;
+
+    /// What NtfyCtrl is asked to do for each combination of the two switches and a waiting bus alert.
+    #[test]
+    fn registration_follows_the_switches() {
+        let mut p = prefs::Prefs::default();
+        p.run_in_background = true;
+        p.disruption_alerts = true;
+        let r = registration(&p, false);
+        assert!(r.enabled && !r.resident);
+        assert_eq!((r.check_every_min, r.topics.len()), (30, 0));
+        // A bus alert waits: LijnCtrl itself has to run (started at login by NtfyCtrl).
+        let r = registration(&p, true);
+        assert!(r.enabled && r.resident);
+        assert_eq!(r.background_args, ["--background"]);
+        // Disruption alerts off: no timer, only the start at login for the bus alert.
+        p.disruption_alerts = false;
+        let r = registration(&p, true);
+        assert!(r.enabled && r.resident);
+        assert_eq!(r.check_every_min, 0);
+        assert!(!registration(&p, false).enabled);
+        // "Run in the background" off: nothing at all.
+        p.disruption_alerts = true;
+        p.run_in_background = false;
+        assert!(!registration(&p, true).enabled);
     }
 }

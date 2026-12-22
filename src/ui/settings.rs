@@ -71,7 +71,12 @@ fn fill(win: &Window, body: &gtk::Box) {
             crate::alerts::check_disruptions(true);
         }
     }));
-    g.add(&widgets::switch_row(t("Run in the background"), Some(t("Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.")), Some("lijn-departures-symbolic"), p.run_in_background, |v| {
+    let bg_sub = if crate::alerts::via_ntfyctrl() {
+        t("NtfyCtrl checks for disruptions every half hour, so LijnCtrl only stays running while a bus alert is set. Off: no bus or disruption alerts while it's closed.")
+    } else {
+        t("Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.")
+    };
+    g.add(&widgets::switch_row(t("Run in the background"), Some(bg_sub), Some("lijn-departures-symbolic"), p.run_in_background, |v| {
         prefs::update(|p| p.run_in_background = v);
         crate::alerts::apply();
     }));

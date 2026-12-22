@@ -140,6 +140,7 @@
 "Import this file?": "Dit bestand importeren?",
 "Imported": "Geïmporteerd",
 "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Houdt LijnCtrl actief nadat je het sluit, en start het wanneer je inlogt, voor meldingen. Uit: geen bus- of storingsmeldingen terwijl het gesloten is.",
+"NtfyCtrl checks for disruptions every half hour, so LijnCtrl only stays running while a bus alert is set. Off: no bus or disruption alerts while it's closed.": "NtfyCtrl kijkt elk halfuur of er storingen zijn, dus LijnCtrl blijft alleen actief zolang er een busmelding is ingesteld. Uit: geen bus- of storingsmeldingen terwijl het gesloten is.",
 "Language of disruption messages": "Taal van storingsberichten",
 "Leave at": "Vertrekken om",
 "Leave now": "Nu vertrekken",
