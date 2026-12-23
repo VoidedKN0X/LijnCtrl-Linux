@@ -129,12 +129,6 @@ pub fn clear(w: Which) {
     }
 }
 
-/// No key is left in the file.
-pub fn none_stored() -> bool {
-    let s = load();
-    s.api_key.is_none() && s.gtfs_key.is_none()
-}
-
 /// Alerts or guidance are set: keep a copy of the keys in memory (never on storage).
 pub fn keep_copies() {
     if let Some(k) = get(Which::Api) {

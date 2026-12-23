@@ -31,7 +31,6 @@
 "As soon as you leave the app": "Sobald du die App verlässt",
 "Ask for an app PIN (and optionally your fingerprint) when opening LijnCtrl. While locked, your API key stays encrypted with the PIN.": "Beim Öffnen von LijnCtrl nach einer App-PIN (und optional deinem Fingerabdruck) fragen. Während der Sperre bleibt dein API-Schlüssel mit der PIN verschlüsselt.",
 "At least {a0} digits, different from your phone's PIN.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones.",
-"At least {a0} digits, different from your phone's PIN. If you forget it, you'll need to paste your API key again.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones. Wenn du sie vergisst, musst du deinen API-Schlüssel erneut einfügen.",
 "At least {a0} digits, separate from your phone's PIN": "Mindestens {a0} Ziffern, getrennt von der PIN deines Smartphones",
 "Back": "Zurück",
 "Blocked a request to {a0}: LijnCtrl only talks to De Lijn": "Anfrage an {a0} blockiert: LijnCtrl spricht nur mit De Lijn",
@@ -241,7 +240,6 @@
 "Remove API key": "API-Schlüssel entfernen",
 "Remove from Stops": "Aus Haltestellen entfernen",
 "Remove from history": "Aus dem Verlauf entfernen",
-"Remove key and reset": "Schlüssel entfernen und zurücksetzen",
 "Remove line from Stops": "Linie aus Haltestellen entfernen",
 "Remove the key": "Schlüssel entfernen",
 "Remove your API key?": "Deinen API-Schlüssel entfernen?",
@@ -302,7 +300,6 @@
 "Swap": "Tauschen",
 "Tap to set": "Zum Festlegen tippen",
 "That isn't a LijnCtrl export": "Das ist kein LijnCtrl-Export",
-"The PIN can't be recovered, because it encrypts your API key. LijnCtrl will remove the key and turn the app lock off; you'll need to paste your key again. Your saved stops and settings stay. If your phone has a screen lock, you'll confirm with it first.": "Die PIN kann nicht wiederhergestellt werden, weil sie deinen API-Schlüssel verschlüsselt. LijnCtrl entfernt den Schlüssel und schaltet die App-Sperre aus; du musst deinen Schlüssel erneut einfügen. Deine gespeicherten Haltestellen und Einstellungen bleiben. Wenn dein Smartphone eine Displaysperre hat, bestätigst du zuerst damit.",
 "The PINs didn't match. Start again.": "Die PINs stimmen nicht überein. Fang noch einmal an.",
 "The badge next to a stop shows the next bus or tram heading there and when it's due, live where De Lijn tracks it.": "Das Abzeichen neben einer Haltestelle zeigt den nächsten Bus oder die nächste Tram dorthin und wann sie fällig ist, live, wo De Lijn sie verfolgt.",
 "The key is only sent to De Lijn (api.delijn.be), the same as your main key, and is stored encrypted on this phone, sealed with your PIN while the app lock is on. While a map with live vehicles is open, LijnCtrl downloads De Lijn's live feed (about 250 KB) to find the vehicle, then asks for just that vehicle every 3 seconds.": "Der Schlüssel wird nur an De Lijn (api.delijn.be) gesendet, wie dein Hauptschlüssel, und verschlüsselt auf diesem Smartphone gespeichert, bei aktiver App-Sperre mit deiner PIN versiegelt. Solange eine Karte mit Live-Fahrzeugen offen ist, lädt LijnCtrl den Live-Feed von De Lijn (etwa 250 KB), um das Fahrzeug zu finden, und fragt dann alle 3 Sekunden nur nach diesem Fahrzeug.",
@@ -435,5 +432,11 @@
 "On these days, at this time, LijnCtrl reminds you to leave. It works without a connection. With Transitous on, the reminder also names the first departure: Home and Work are then sent to Transitous at that moment, as when you plan the route yourself.\n\nIf the phone is asleep at that time, the reminder comes when it wakes, up to an hour late.": "An diesen Tagen erinnert dich LijnCtrl um diese Uhrzeit ans Losgehen. Das funktioniert ohne Verbindung. Mit Transitous nennt die Erinnerung auch die erste Abfahrt: Zuhause und Arbeit werden dann in diesem Moment an Transitous gesendet, wie wenn du die Route selbst planst.\n\nSchläft das Telefon zu dieser Zeit, kommt die Erinnerung, wenn es aufwacht, bis zu eine Stunde später.",
 "Couldn't save": "Speichern fehlgeschlagen",
 "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts and leave reminders. Off: none of them while it's closed.": "Lässt LijnCtrl nach dem Schließen weiterlaufen und startet es bei der Anmeldung, für Hinweise und Abfahrtserinnerungen. Aus: keine davon, solange es geschlossen ist.",
-"NtfyCtrl wakes LijnCtrl for disruption checks and leave reminders, so it only stays running while a bus alert is set. Off: no alerts or reminders while it's closed.": "NtfyCtrl weckt LijnCtrl für Störungsprüfungen und Abfahrtserinnerungen, daher läuft es nur weiter, solange ein Bushinweis gestellt ist. Aus: keine Hinweise oder Erinnerungen, solange es geschlossen ist."
+"NtfyCtrl wakes LijnCtrl for disruption checks and leave reminders, so it only stays running while a bus alert is set. Off: no alerts or reminders while it's closed.": "NtfyCtrl weckt LijnCtrl für Störungsprüfungen und Abfahrtserinnerungen, daher läuft es nur weiter, solange ein Bushinweis gestellt ist. Aus: keine Hinweise oder Erinnerungen, solange es geschlossen ist.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, LijnCtrl erases:\n\n• your API keys\n• Home and Work, and your saved stops and lines\n• recent routes, reminders and bus alerts\n• LijnCtrl's other settings\n\nYour API key itself stays valid at De Lijn, so you can paste it again. LijnCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.": "Die PIN lässt sich nicht wiederherstellen. Die App-Sperre kann nur zusammen mit allem verschwinden, was sie schützt. Auf diesem Smartphone löscht LijnCtrl:\n\n• deine API-Schlüssel\n• Zuhause und Arbeit sowie deine gespeicherten Haltestellen und Linien\n• letzte Routen, Erinnerungen und Busmeldungen\n• die übrigen Einstellungen von LijnCtrl\n\nDein API-Schlüssel selbst bleibt bei De Lijn gültig, du kannst ihn also wieder einfügen. LijnCtrl startet danach neu, wie frisch installiert. Du bestätigst zuerst mit dem Passwort deines Smartphones.",
+"This can't be undone. LijnCtrl starts again, as if it was just installed.": "Das lässt sich nicht rückgängig machen. LijnCtrl startet neu, wie frisch installiert.",
+"Erase it for good?": "Endgültig löschen?",
+"Erase everything": "Alles löschen",
+"Continue": "Weiter",
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones. Vergisst du sie, geht es nur weiter, wenn du alles in LijnCtrl löschst."
 }

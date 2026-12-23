@@ -31,7 +31,6 @@
 "As soon as you leave the app": "Dès que vous quittez l'application",
 "Ask for an app PIN (and optionally your fingerprint) when opening LijnCtrl. While locked, your API key stays encrypted with the PIN.": "Demander un code PIN de l'application (et éventuellement votre empreinte) à l'ouverture de LijnCtrl. Pendant le verrouillage, votre clé API reste chiffrée avec le code PIN.",
 "At least {a0} digits, different from your phone's PIN.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone.",
-"At least {a0} digits, different from your phone's PIN. If you forget it, you'll need to paste your API key again.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, vous devrez coller à nouveau votre clé API.",
 "At least {a0} digits, separate from your phone's PIN": "Au moins {a0} chiffres, distinct du code PIN de votre téléphone",
 "Back": "Retour",
 "Blocked a request to {a0}: LijnCtrl only talks to De Lijn": "Requête vers {a0} bloquée : LijnCtrl ne communique qu'avec De Lijn",
@@ -241,7 +240,6 @@
 "Remove API key": "Supprimer la clé API",
 "Remove from Stops": "Retirer des arrêts",
 "Remove from history": "Retirer de l'historique",
-"Remove key and reset": "Supprimer la clé et réinitialiser",
 "Remove line from Stops": "Retirer la ligne des arrêts",
 "Remove the key": "Supprimer la clé",
 "Remove your API key?": "Supprimer votre clé API ?",
@@ -302,7 +300,6 @@
 "Swap": "Inverser",
 "Tap to set": "Touchez pour définir",
 "That isn't a LijnCtrl export": "Ce n'est pas un export LijnCtrl",
-"The PIN can't be recovered, because it encrypts your API key. LijnCtrl will remove the key and turn the app lock off; you'll need to paste your key again. Your saved stops and settings stay. If your phone has a screen lock, you'll confirm with it first.": "Le code PIN ne peut pas être récupéré, car il chiffre votre clé API. LijnCtrl supprimera la clé et désactivera le verrouillage ; vous devrez coller à nouveau votre clé. Vos arrêts enregistrés et paramètres restent. Si votre téléphone a un verrouillage d’écran, vous le confirmerez d’abord avec celui-ci.",
 "The PINs didn't match. Start again.": "Les codes PIN ne correspondent pas. Recommencez.",
 "The badge next to a stop shows the next bus or tram heading there and when it's due, live where De Lijn tracks it.": "Le badge à côté d'un arrêt indique le prochain bus ou tram qui s'y rend et quand il est attendu, en direct là où De Lijn le suit.",
 "The key is only sent to De Lijn (api.delijn.be), the same as your main key, and is stored encrypted on this phone, sealed with your PIN while the app lock is on. While a map with live vehicles is open, LijnCtrl downloads De Lijn's live feed (about 250 KB) to find the vehicle, then asks for just that vehicle every 3 seconds.": "La clé n'est envoyée qu'à De Lijn (api.delijn.be), comme votre clé principale, et est stockée chiffrée sur ce téléphone, scellée avec votre code PIN quand le verrouillage est activé. Quand une carte avec véhicules en direct est ouverte, LijnCtrl télécharge le flux en direct de De Lijn (environ 250 Ko) pour trouver le véhicule, puis ne demande que ce véhicule toutes les 3 secondes.",
@@ -435,5 +432,11 @@
 "On these days, at this time, LijnCtrl reminds you to leave. It works without a connection. With Transitous on, the reminder also names the first departure: Home and Work are then sent to Transitous at that moment, as when you plan the route yourself.\n\nIf the phone is asleep at that time, the reminder comes when it wakes, up to an hour late.": "Ces jours-là, à cette heure, LijnCtrl vous rappelle de partir. Cela fonctionne sans connexion. Avec Transitous activé, le rappel indique aussi le premier départ : Maison et Travail sont alors envoyés à Transitous à ce moment-là, comme quand vous planifiez le trajet vous-même.\n\nSi le téléphone est en veille à ce moment-là, le rappel arrive à son réveil, avec au plus une heure de retard.",
 "Couldn't save": "Impossible d'enregistrer",
 "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts and leave reminders. Off: none of them while it's closed.": "Garde LijnCtrl actif après sa fermeture et le lance à la connexion, pour les alertes et les rappels de départ. Désactivé : ni alertes ni rappels quand il est fermé.",
-"NtfyCtrl wakes LijnCtrl for disruption checks and leave reminders, so it only stays running while a bus alert is set. Off: no alerts or reminders while it's closed.": "NtfyCtrl réveille LijnCtrl pour vérifier les perturbations et pour les rappels de départ ; il ne reste donc actif que tant qu'une alerte de bus est réglée. Désactivé : ni alertes ni rappels quand il est fermé."
+"NtfyCtrl wakes LijnCtrl for disruption checks and leave reminders, so it only stays running while a bus alert is set. Off: no alerts or reminders while it's closed.": "NtfyCtrl réveille LijnCtrl pour vérifier les perturbations et pour les rappels de départ ; il ne reste donc actif que tant qu'une alerte de bus est réglée. Désactivé : ni alertes ni rappels quand il est fermé.",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, LijnCtrl erases:\n\n• your API keys\n• Home and Work, and your saved stops and lines\n• recent routes, reminders and bus alerts\n• LijnCtrl's other settings\n\nYour API key itself stays valid at De Lijn, so you can paste it again. LijnCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.": "Le code PIN ne peut pas être récupéré. Le verrouillage de l'app ne peut disparaître qu'avec tout ce qu'il protège. Sur ce téléphone, LijnCtrl efface :\n\n• vos clés API\n• Domicile et Travail, et vos arrêts et lignes enregistrés\n• les itinéraires récents, les rappels et les alertes de bus\n• les autres réglages de LijnCtrl\n\nVotre clé API elle-même reste valable chez De Lijn : vous pourrez la coller à nouveau. LijnCtrl redémarre ensuite, comme après l'installation. Vous confirmerez d'abord avec le mot de passe de votre téléphone.",
+"This can't be undone. LijnCtrl starts again, as if it was just installed.": "C'est irréversible. LijnCtrl redémarre comme après l'installation.",
+"Erase it for good?": "Effacer définitivement ?",
+"Erase everything": "Tout effacer",
+"Continue": "Continuer",
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.": "Au moins {a0} chiffres, différents du code PIN de votre téléphone. Si vous l'oubliez, la seule solution est de tout effacer dans LijnCtrl."
 }

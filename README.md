@@ -80,7 +80,7 @@ is exactly on time gets a little "wow ✨".
 timetable data are encrypted at rest with another keyring key. **App lock** with its own PIN (at
 least 6 digits, PBKDF2 with 600,000 rounds and a keyring pepper) and optional fingerprint unlock
 through fprintd, wrong-PIN waits that survive restarts, lock again after a chosen time, and "Forgot
-PIN?". While locked, your API keys stay encrypted with the PIN; bus alerts and trip guidance keep a
+PIN?", which erases everything LijnCtrl keeps after asking for the phone's password. While locked, your API keys stay encrypted with the PIN; bus alerts and trip guidance keep a
 copy in memory only while they run. LijnCtrl only talks to api.delijn.be, and, once you turn it on,
 api.transitous.org; map tiles come from tile.openstreetmap.org. No analytics or tracking.
 
@@ -103,7 +103,7 @@ sheet (Phosh has none: Share copies the departure's text, ready to paste), the s
 permission prompt and settings page (GeoClue and Phosh ask instead; "Open location settings" opens
 GNOME Settings), keeping other apps' floating windows off the PIN screen (Wayland already does), and
 confirming "Forgot PIN?" with the phone's screen lock (Phosh offers apps no such prompt; LijnCtrl asks
-for a fingerprint first when one is enrolled). **Colour from wallpaper**: Phosh offers apps no
+for the phone's password instead). **Colour from wallpaper**: Phosh offers apps no
 wallpaper colours (Material You), so LijnCtrl works its tones out from the accent colour chosen in the
 phone's settings (libadwaita's system accent) the same way Android does from its own colour. **The ring's glow** is drawn as soft wide strokes,
 as GTK has no blur for drawn shapes. **The app icon** is the Android one on its dark tile: a desktop

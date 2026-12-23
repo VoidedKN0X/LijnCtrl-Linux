@@ -357,6 +357,16 @@ fn leave_id(to_work: bool) -> &'static str {
     if to_work { "leave:work" } else { "leave:home" }
 }
 
+/// "Forgot PIN?": takes back every notification (they name your stops), and NtfyCtrl stops waking LijnCtrl.
+pub fn forget() {
+    if let Some(app) = app() {
+        for id in ["leave:work", "leave:home", "guide"] {
+            crate::ntfyctrl::withdraw_now(&app, id);
+        }
+    }
+    crate::ntfyctrl::unregister();
+}
+
 /// Shows the leave reminders that are due (each once), and takes away one that is an hour old: it is
 /// of no use any more.
 fn check_leave() {
