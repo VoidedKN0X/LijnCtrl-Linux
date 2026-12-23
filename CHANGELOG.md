@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-23)
+
+New: leave reminders. Choose a time and the days for the way to work and for the way home, and LijnCtrl reminds you to leave; tap the notification to see the route. With Transitous on, it also names the first departure. You'll find them on the Plan tab once Home and Work are set. If the phone is asleep at that time, the reminder comes when it wakes, up to an hour late.
+
 ## v1.0.10 (2026-12-23)
 
 Pages and names are no longer cut off with large text. "Forgot PIN?" deletes your API keys first and takes the app lock off last; if it is interrupted, LijnCtrl finishes it at the next start. "Source code" and "Report a bug" now open this app's own page.

@@ -60,6 +60,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.11" date="2026-12-23">
+      <description>
+        <p>New: leave reminders. Choose a time and the days for the way to work and for the way home, and LijnCtrl reminds you to leave; tap the notification to see the route. With Transitous on, it also names the first departure. You'll find them on the Plan tab once Home and Work are set. If the phone is asleep at that time, the reminder comes when it wakes, up to an hour late.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.11</url>
+    </release>
     <release version="1.0.10" date="2026-12-23">
       <description>
         <p>Pages and names are no longer cut off with large text. "Forgot PIN?" deletes your API keys first and takes the app lock off last; if it is interrupted, LijnCtrl finishes it at the next start. "Source code" and "Report a bug" now open this app's own page.</p>
