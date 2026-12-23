@@ -365,7 +365,7 @@ pub fn phone_language() -> &'static str {
 }
 
 fn base() -> String {
-    format!("https://{HOST}")
+    crate::api::test_base().map(str::to_string).unwrap_or_else(|| format!("https://{HOST}"))
 }
 
 async fn get(path: &str, query: &[(&str, String)]) -> anyhow::Result<Vec<u8>> {
@@ -376,7 +376,8 @@ async fn get(path: &str, query: &[(&str, String)]) -> anyhow::Result<Vec<u8>> {
             q.append_pair(n, v);
         }
     }
-    if url.scheme() != "https" || url.host_str() != Some(HOST) {
+    let real = crate::api::test_base().is_none();
+    if real && (url.scheme() != "https" || url.host_str() != Some(HOST)) {
         return fail(0, f("Blocked a request to {a0}: LijnCtrl only talks to De Lijn", &[("a0", &url.host_str().unwrap_or("?"))]));
     }
     let r = crate::api::transitous_http().get(url).header("Accept", "application/json").send().await?;

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::prefs::{self, Prefs};
 use crate::data::saved::{SavedData, SavedLine, SavedPoint, SavedStop};
+use crate::leave::LeaveReminder;
 
 const APP: &str = "LijnCtrl";
 const FORMAT: i64 = 1;
@@ -47,12 +48,14 @@ pub struct SettingsExport {
     pub home: Option<SavedPoint>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub work: Option<SavedPoint>,
+    /// "Time to leave" reminders.
+    pub reminders: Vec<LeaveReminder>,
     pub settings: ExportedSettings,
 }
 
 impl Default for SettingsExport {
     fn default() -> Self {
-        Self { app: APP.into(), format: FORMAT, created: None, app_version: None, stops: vec![], lines: vec![], filters: BTreeMap::new(), home: None, work: None, settings: ExportedSettings::default() }
+        Self { app: APP.into(), format: FORMAT, created: None, app_version: None, stops: vec![], lines: vec![], filters: BTreeMap::new(), home: None, work: None, reminders: vec![], settings: ExportedSettings::default() }
     }
 }
 
@@ -89,6 +92,7 @@ pub fn export(saved: &SavedData, p: &Prefs, created: String) -> String {
         filters: saved.filters.clone(),
         home: saved.home.clone(),
         work: saved.work.clone(),
+        reminders: saved.reminders.clone(),
         settings: ExportedSettings {
             theme: Some(theme_out(&p.theme).into()),
             time_style: Some(p.time_style.clone()),
@@ -163,6 +167,16 @@ pub fn apply_saved(d: &mut SavedData, e: &SettingsExport) {
         .collect();
     d.home = e.home.clone().filter(plausible);
     d.work = e.work.clone().filter(plausible);
+    // An export from before the reminders existed leaves the ones set on this phone alone.
+    let mut reminders: Vec<LeaveReminder> = vec![];
+    for r in e.reminders.iter().filter(|r| r.is_plausible()) {
+        if !reminders.iter().any(|x| x.to_work == r.to_work) {
+            reminders.push(r.clone());
+        }
+    }
+    if !reminders.is_empty() {
+        d.reminders = reminders;
+    }
 }
 
 /// The settings with the export's preferences; anything missing or unknown keeps its value.
@@ -201,5 +215,21 @@ mod tests {
         assert_eq!(e.settings.nearby_radius.as_deref(), Some("M1000"));
         assert_eq!(parse("{\"app\":\"LijnCtrl\",\"format\":2}").err(), Some(ImportError::TooNew));
         assert_eq!(parse("{\"app\":\"Other\"}").err(), Some(ImportError::NotValid));
+    }
+
+    #[test]
+    fn a_backup_carries_the_reminders_and_an_old_one_leaves_them_alone() {
+        let morning = LeaveReminder { enabled: true, ..LeaveReminder::new(true) };
+        let saved = SavedData { reminders: vec![morning.clone()], ..Default::default() };
+        let text = export(&saved, &Prefs::default(), "2026-12-13T12:00:00+01:00".into());
+        let mut fresh = SavedData::default();
+        apply_saved(&mut fresh, &parse(&text).unwrap());
+        assert_eq!(fresh.reminders, vec![morning.clone()]);
+        let mut kept = saved.clone();
+        apply_saved(&mut kept, &parse("{\"app\":\"LijnCtrl\",\"format\":1}").unwrap());
+        assert_eq!(kept.reminders, vec![morning.clone()]);
+        let bad = SettingsExport { reminders: vec![LeaveReminder { minute_of_day: -4, ..morning.clone() }, LeaveReminder { days: vec![9], ..morning.clone() }], ..Default::default() };
+        apply_saved(&mut kept, &bad);
+        assert_eq!(kept.reminders, vec![morning]);
     }
 }

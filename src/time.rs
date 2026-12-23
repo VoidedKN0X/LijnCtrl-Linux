@@ -229,6 +229,17 @@ pub fn weekday_short(w: u32) -> &'static str {
     }
 }
 
+/// Full weekday name, with a capital (Monday = 0).
+pub fn weekday_long(w: u32) -> &'static str {
+    let i = (w % 7) as usize;
+    match language() {
+        "nl" => ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"][i],
+        "fr" => ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"][i],
+        "de" => ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"][i],
+        _ => ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i],
+    }
+}
+
 /// "3 Oct" (German "3. Okt.").
 pub fn day_label(d: Date) -> String {
     if language() == "de" { format!("{}. {}", d.d, month_short(d.m)) } else { format!("{} {}", d.d, month_short(d.m)) }

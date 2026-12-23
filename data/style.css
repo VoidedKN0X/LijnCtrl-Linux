@@ -150,6 +150,10 @@ headerbar.ctrl-backbar button.flat { min-width: 40px; min-height: 40px; }
 .row-button:hover { background: color-mix(in srgb, var(--window-fg-color) 5%, transparent); }
 .place-icon, .accent-icon { color: var(--ctrl-accent-text); }
 .quick-place { padding: 12px 14px; }
+/* The days of a leave reminder: seven round toggles of 38 in a tap area of 48. */
+button.day-toggle { min-width: 38px; min-height: 48px; padding: 0; border: none; border-radius: 24px; background: none; box-shadow: none; }
+button.day-toggle > label { min-width: 38px; min-height: 38px; border-radius: 999px; border: 1px solid var(--ctrl-border); font-weight: 600; }
+button.day-toggle:checked > label { background: var(--ctrl-strong); color: var(--ctrl-on-strong); border-color: var(--ctrl-strong); }
 .journey-times { font-weight: 600; font-size: 13.5pt; font-feature-settings: "tnum"; }
 .journey-duration { font-weight: 600; color: var(--ctrl-accent-text); font-feature-settings: "tnum"; }
 .leg-time { font-weight: 700; font-feature-settings: "tnum"; }

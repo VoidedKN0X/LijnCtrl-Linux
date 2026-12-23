@@ -17,11 +17,12 @@ pub mod trip;
 pub mod widgets;
 pub mod window;
 pub mod you;
+pub mod leave;
 
 use crate::api::delijn::{LineKey, StopKey};
 use window::Window;
 
-/// Opens what a launch request or LIJNCTRL_PAGE points at: a tab name, "go/HOME", "stop/<entity>/<number>",
+/// Opens what a launch request or LIJNCTRL_PAGE points at: a tab name, "go/HOME", "between/WORK", "leave-reminders", "stop/<entity>/<number>",
 /// "timetable/<entity>/<number>", "line/<entity>/<line>[/<direction>]", "trip/<entity>/<line>/<direction>/<trip>/<date>[/<stop>]",
 /// "town/<number>/<name>", "other/<stop id>", "place/<lat>/<lon>/<name>", "you", "settings", "apikey", "gtfs", "app-lock".
 pub fn open_target(win: &Window, target: &str) {
@@ -30,6 +31,8 @@ pub fn open_target(win: &Window, target: &str) {
     match p(0) {
         "stops" | "nearby" | "plan" | "search" => win.select_tab(p(0)),
         "go" => plan::go(win, if p(1) == "WORK" { crate::data::saved::Slot::Work } else { crate::data::saved::Slot::Home }),
+        "between" => plan::commute(win, p(1) != "HOME"),
+        "leave-reminders" => leave::open(win),
         "stop" if parts.len() >= 3 => stop::open(win, StopKey::new(p(1), p(2)), None),
         "timetable" if parts.len() >= 3 => stop::open_timetable(win, StopKey::new(p(1), p(2)), None),
         "line" if parts.len() >= 3 => line::open(win, LineKey::new(p(1), p(2)), parts.get(3).map(|s| s.to_string())),

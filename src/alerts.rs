@@ -7,6 +7,9 @@
 //!   notifies, or says the trip was cancelled.
 //! - Disruption alerts: every half hour, new disruptions on your saved stops and lines. Needs the app
 //!   lock off (with it on, the API key is sealed with your PIN and can't be read in the background).
+//! - "Time to leave" reminders for the route between Home and Work (LeaveReminders.kt; the timing is
+//!   in leave.rs): on the days and at the time you chose. They need no key and no connection; with
+//!   Transitous on and a connection, the reminder also names the first departure.
 //! - Trip guidance: one notification, kept up to date, that says what's next, with an alert when to
 //!   leave, when your bus or tram is about to arrive and when to get off.
 //!
@@ -24,16 +27,18 @@ use serde::{Deserialize, Serialize};
 use crate::api::delijn::{self, LineKey, StopKey};
 use crate::api::departures::{self, Departure};
 use crate::api::gtfs::{self, LiveTarget};
-use crate::api::transitous::{distance_metres, Journey, LegMode};
+use crate::api::transitous::{self, distance_metres, Journey, JourneyLeg, LegMode};
 use crate::data::{apikey, lock, prefs, saved};
 use crate::i18n::{f, t};
-use crate::{rt, time};
+use crate::{leave, rt, time};
 
 thread_local! {
     static APP: RefCell<Option<adw::Application>> = const { RefCell::new(None) };
     static HELD: RefCell<Option<gio::ApplicationHoldGuard>> = const { RefCell::new(None) };
     static CHECKING: Cell<bool> = const { Cell::new(false) };
     static DISRUPTION_TIMER: RefCell<Option<glib::SourceId>> = const { RefCell::new(None) };
+    /// When each leave reminder still on screen was shown.
+    static LEAVE_SHOWN: RefCell<Vec<(bool, i64)>> = const { RefCell::new(Vec::new()) };
     static GUIDE: RefCell<Option<Rc<Guide>>> = const { RefCell::new(None) };
     static WATCHERS: RefCell<Vec<(glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn()>)>> = const { RefCell::new(Vec::new()) };
 }
@@ -324,8 +329,10 @@ async fn check_alert(alert: BusAlert) {
     }
 }
 
-/// Every 15 seconds: alerts that are due get their look (one at a time).
+/// Every 15 seconds: leave reminders that are due show, and bus alerts that are due get their look
+/// (one at a time).
 fn tick() {
+    check_leave();
     if CHECKING.with(|c| c.get()) {
         return;
     }
@@ -342,6 +349,109 @@ fn tick() {
         CHECKING.with(|c| c.set(false));
         changed();
     });
+}
+
+// ---------------------------------------------------------------- leave reminders
+
+fn leave_id(to_work: bool) -> &'static str {
+    if to_work { "leave:work" } else { "leave:home" }
+}
+
+/// Shows the leave reminders that are due (each once), and takes away one that is an hour old: it is
+/// of no use any more.
+fn check_leave() {
+    let Some(app) = app() else { return };
+    let now = time::now();
+    let old: Vec<bool> = LEAVE_SHOWN.with(|s| {
+        let mut s = s.borrow_mut();
+        let old = s.iter().filter(|(_, at)| now - at >= 3600).map(|(w, _)| *w).collect();
+        s.retain(|(_, at)| now - at < 3600);
+        old
+    });
+    for to_work in old {
+        crate::ntfyctrl::withdraw(&app, leave_id(to_work));
+    }
+    if saved::state() != saved::State::Ready {
+        return;
+    }
+    for (to_work, at) in saved::read(|d| leave::due(d, now)).unwrap_or_default() {
+        // Written down first, so it never comes twice.
+        saved::update(|d| d.reminded.set(to_work, at));
+        // Kept running until it's shown: this process may have been started only for it.
+        let hold = app.hold();
+        rt::spawn_local(async move {
+            let _hold = hold;
+            remind(to_work).await;
+        });
+    }
+}
+
+/// NtfyCtrl runs checks that are close together in one go, so it can wake LijnCtrl up to a minute
+/// before a reminder's time, and then only comes back the next day: stay until it has been shown.
+fn wait_for_leave() {
+    let now = time::now();
+    let Some(at) = saved::read(|d| leave::soon(d, now)).flatten() else { return };
+    let Some(app) = app() else { return };
+    let hold = app.hold();
+    rt::spawn_local(async move {
+        let _hold = hold;
+        // In short steps: the phone may sleep, or its clock may be set, in between.
+        while (1..=leave::EARLY_S).contains(&(at - time::now())) {
+            gtk::glib::timeout_future_seconds((at - time::now()).clamp(1, 10) as u32).await;
+        }
+        check_leave();
+        // The other one may be close behind.
+        wait_for_leave();
+    });
+}
+
+async fn remind(to_work: bool) {
+    let d = saved::get();
+    let (Some(home), Some(work)) = (d.home, d.work) else { return };
+    let (from, to) = if to_work { (home, work) } else { (work, home) };
+    // The first departure, when the route planner is on and answers in time; the reminder never
+    // waits long for it.
+    let ride = if prefs::load().use_transitous {
+        rt::run(async move {
+            let plan = transitous::plan(from.to_point(), to.to_point(), time::now(), false, true);
+            tokio::time::timeout(std::time::Duration::from_secs(8), plan).await.ok().and_then(|r| r.ok())
+        })
+        .await
+        .and_then(|l| first_ride(&l, time::now()))
+    } else {
+        None
+    };
+    let title = if to_work { t("Time to leave for work") } else { t("Time to go home") };
+    let open = if to_work { "between/WORK" } else { "between/HOME" };
+    notify(leave_id(to_work), title, &leave_text(ride.as_ref(), time::now()), gio::NotificationPriority::Urgent, open, false);
+    LEAVE_SHOWN.with(|s| {
+        let mut s = s.borrow_mut();
+        s.retain(|(w, _)| *w != to_work);
+        s.push((to_work, time::now()));
+    });
+}
+
+/// The first ride to take: of the journey whose first ride leaves soonest, not counting those that
+/// have left or are cancelled.
+fn first_ride(journeys: &[Journey], now: i64) -> Option<JourneyLeg> {
+    journeys.iter().filter_map(|j| j.legs.iter().find(|l| !l.is_walk())).filter(|l| !l.cancelled && l.start >= now).min_by_key(|l| l.start).cloned()
+}
+
+fn leave_text(ride: Option<&JourneyLeg>, now: i64) -> String {
+    let Some(r) = ride else { return t("Tap to see the next departures.").into() };
+    let minutes = timing::minutes_left(now, r.start);
+    let clock = time::clock(r.start);
+    match [&r.badge, &r.headsign].into_iter().flatten().find(|s| !s.trim().is_empty()) {
+        Some(name) => f("{a0} leaves {a1} at {a2}, in {a3} min.", &[("a0", name), ("a1", &r.from_name), ("a2", &clock), ("a3", &minutes)]),
+        None => f("First departure from {a0} at {a1}, in {a2} min.", &[("a0", &r.from_name), ("a1", &clock), ("a2", &minutes)]),
+    }
+}
+
+fn leave_reminders() -> Vec<leave::LeaveReminder> {
+    if saved::state() != saved::State::Ready {
+        return vec![];
+    }
+    saved::read(leave::active).unwrap_or_default()
 }
 
 // ---------------------------------------------------------------- disruption alerts
@@ -380,6 +490,12 @@ pub fn check_disruptions(quiet: bool) {
 /// disruption check; the app is let go again when the check is done.
 pub fn on_wake(trigger: crate::ntfyctrl::Trigger, work: crate::ntfyctrl::Work) {
     match trigger {
+        // The reminders keep the process running themselves until they are shown.
+        crate::ntfyctrl::Trigger::CheckKind(k) if k.starts_with("leave-") => {
+            check_leave();
+            wait_for_leave();
+            work.finish();
+        }
         crate::ntfyctrl::Trigger::Check | crate::ntfyctrl::Trigger::CheckKind(_) if prefs::load().disruption_alerts => check_disruptions_for(false, Some(work)),
         _ => work.finish(),
     }
@@ -759,10 +875,10 @@ async fn run_guide(g: Rc<Guide>) {
 // ---------------------------------------------------------------- staying alive
 
 /// Whether LijnCtrl keeps running with the window closed: a bus alert is set, guidance runs, or
-/// disruption alerts are on.
+/// disruption alerts or a leave reminder are on.
 pub fn keeps_running() -> bool {
     let p = prefs::load();
-    p.run_in_background && (!all_alerts().is_empty() || guide_running() || (p.disruption_alerts && !crate::ntfyctrl::in_use()))
+    p.run_in_background && (!all_alerts().is_empty() || guide_running() || ((p.disruption_alerts || !leave_reminders().is_empty()) && !crate::ntfyctrl::in_use()))
 }
 
 /// NtfyCtrl's shared timer does the half-hourly disruption check (it is installed and switched on),
@@ -771,17 +887,29 @@ pub fn via_ntfyctrl() -> bool {
     crate::ntfyctrl::in_use()
 }
 
-/// What LijnCtrl hands to NtfyCtrl: the disruption check every 30 minutes; and that it still has to
-/// run itself (started at login) while a bus alert waits.
-fn registration(p: &prefs::Prefs, alerts_waiting: bool) -> crate::ntfyctrl::Registration {
+/// What LijnCtrl hands to NtfyCtrl: the disruption check every 30 minutes, a daily wake-up at the
+/// time of each leave reminder (on other days than the chosen ones nothing is shown); and that it
+/// still has to run itself (started at login) while a bus alert waits.
+fn registration(p: &prefs::Prefs, alerts_waiting: bool, reminders: &[leave::LeaveReminder]) -> crate::ntfyctrl::Registration {
+    let now = time::now();
+    let daily = reminders.iter().filter_map(|r| {
+        // Belgian time, as the phone's own clock shows it.
+        let at = glib::DateTime::from_unix_local(r.next(now)?).ok()?;
+        Some(crate::ntfyctrl::Extra {
+            kind: if r.to_work { "leave-work" } else { "leave-home" }.into(),
+            every_min: 0,
+            first_after_s: 60,
+            daily_at_min: Some((at.hour() * 60 + at.minute()) as u32),
+        })
+    });
     crate::ntfyctrl::Registration {
         name: "LijnCtrl",
-        enabled: p.run_in_background && (p.disruption_alerts || alerts_waiting),
+        enabled: p.run_in_background && (p.disruption_alerts || alerts_waiting || !reminders.is_empty()),
         topics: vec![],
         check_every_min: if p.disruption_alerts { 30 } else { 0 },
         first_check_after_s: 60,
         push_min_gap_s: 0,
-        extra_checks: vec![],
+        extra_checks: daily.collect(),
         resident: alerts_waiting,
         background_args: vec!["--background".into()],
         categories: vec![],
@@ -805,8 +933,10 @@ pub fn apply() {
     });
     let handed_over = crate::ntfyctrl::in_use();
     let waiting = !all_alerts().is_empty();
-    if handed_over && p.run_in_background && (p.disruption_alerts || waiting) {
-        crate::ntfyctrl::register(&registration(&p, waiting));
+    let reminders = leave_reminders();
+    let work = p.disruption_alerts || waiting || !reminders.is_empty();
+    if handed_over && p.run_in_background && work {
+        crate::ntfyctrl::register(&registration(&p, waiting, &reminders));
     } else {
         crate::ntfyctrl::unregister();
     }
@@ -825,7 +955,7 @@ pub fn apply() {
         }
     }
     // With NtfyCtrl, it starts LijnCtrl at login when a bus alert waits; no entry of our own.
-    set_autostart(!handed_over && p.run_in_background && (p.disruption_alerts || waiting));
+    set_autostart(!handed_over && p.run_in_background && work);
 }
 
 fn set_autostart(on: bool) {
@@ -842,7 +972,7 @@ fn set_autostart(on: bool) {
     #[cfg(not(feature = "testhooks"))]
     let test = "";
     let _ = std::fs::create_dir_all(&dir);
-    let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts\nExec={test}{exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
+    let _ = std::fs::write(file, format!("[Desktop Entry]\nType=Application\nName=LijnCtrl (alerts)\nComment=Bus and disruption alerts, leave reminders\nExec={test}{exe} --background\nIcon=com.vknxworks.LijnCtrl\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n"));
 }
 
 /// Called once at start-up.
@@ -889,22 +1019,57 @@ mod handover_tests {
         let mut p = prefs::Prefs::default();
         p.run_in_background = true;
         p.disruption_alerts = true;
-        let r = registration(&p, false);
+        let r = registration(&p, false, &[]);
         assert!(r.enabled && !r.resident);
         assert_eq!((r.check_every_min, r.topics.len()), (30, 0));
         // A bus alert waits: LijnCtrl itself has to run (started at login by NtfyCtrl).
-        let r = registration(&p, true);
+        let r = registration(&p, true, &[]);
         assert!(r.enabled && r.resident);
         assert_eq!(r.background_args, ["--background"]);
         // Disruption alerts off: no timer, only the start at login for the bus alert.
         p.disruption_alerts = false;
-        let r = registration(&p, true);
+        let r = registration(&p, true, &[]);
         assert!(r.enabled && r.resident);
         assert_eq!(r.check_every_min, 0);
-        assert!(!registration(&p, false).enabled);
+        assert!(!registration(&p, false, &[]).enabled);
         // "Run in the background" off: nothing at all.
         p.disruption_alerts = true;
         p.run_in_background = false;
-        assert!(!registration(&p, true).enabled);
+        assert!(!registration(&p, true, &[]).enabled);
+    }
+
+    /// A leave reminder is a wake-up of its own, once a day; LijnCtrl doesn't stay running for it.
+    #[test]
+    fn a_reminder_is_a_daily_wake_up() {
+        let mut p = prefs::Prefs::default();
+        p.run_in_background = true;
+        p.disruption_alerts = false;
+        let morning = leave::LeaveReminder { enabled: true, ..leave::LeaveReminder::new(true) };
+        let r = registration(&p, false, &[morning.clone(), leave::LeaveReminder { to_work: false, ..morning.clone() }]);
+        assert!(r.enabled && !r.resident && r.check_every_min == 0);
+        let kinds: Vec<_> = r.extra_checks.iter().map(|x| (x.kind.as_str(), x.every_min, x.daily_at_min.is_some_and(|m| m < 1440))).collect();
+        assert_eq!(kinds, [("leave-work", 0, true), ("leave-home", 0, true)]);
+        p.run_in_background = false;
+        assert!(!registration(&p, false, &[morning]).enabled);
+    }
+
+    #[test]
+    fn a_reminder_names_the_first_ride() {
+        let now = 1_797_000_000;
+        let leg = |mode, start: i64, badge: Option<&str>| {
+            let mut l = JourneyLeg::blank(mode, "Korenmarkt", "Station", start, start + 600);
+            l.badge = badge.map(Into::into);
+            l
+        };
+        let j = |legs| Journey { legs, source: String::new() };
+        let gone = j(vec![leg(LegMode::Bus, now - 60, Some("1"))]);
+        let later = j(vec![leg(LegMode::Walk, now, None), leg(LegMode::Bus, now + 900, Some("5"))]);
+        let soon = j(vec![leg(LegMode::Walk, now, None), leg(LegMode::Tram, now + 300, Some("4"))]);
+        let mut off = leg(LegMode::Bus, now + 60, Some("9"));
+        off.cancelled = true;
+        let r = first_ride(&[gone, later, j(vec![off]), soon], now).unwrap();
+        assert_eq!(r.badge.as_deref(), Some("4"));
+        assert!(leave_text(Some(&r), now).contains(&time::clock(now + 300)));
+        assert!(first_ride(&[j(vec![leg(LegMode::Walk, now, None)])], now).is_none());
     }
 }

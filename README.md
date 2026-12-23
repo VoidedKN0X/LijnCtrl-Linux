@@ -46,11 +46,12 @@ directions. **Trip guidance**: one notification, kept up to date, tells you what
 you when to leave, when your bus or tram is coming and when to get off, with live times.
 
 **Live buses and trams** on the trip map, the route map and the line map, with their line number,
-heading and how full they are, moving smoothly between position reports (needs the GTFS Realtime
-key). **Disruption alerts** (optional): a notification when De Lijn reports a new disruption on your
-saved stops or lines, checked every half hour. **Disruptions on the departure board**: a departure
-hit by a disruption or diversion shows a warning you can open for the full message, in English,
-Dutch, French or German (your phone's language until you pick one).
+heading and how full they are, moving smoothly between position reports (needs the GTFS Realtime key).
+**Leave reminders** for the way to work and back home, on the days and at the time you choose; with
+Transitous on they name the first departure. **Disruption alerts** (optional): a notification when De
+Lijn reports a new disruption on your saved stops or lines, checked every half hour. **Disruptions on
+the departure board**: a departure hit by a disruption or diversion shows a warning you can open for
+the full message, in English, Dutch, French or German (your phone's language until you pick one).
 
 **Search** for stops by name (in any word order) or the number on their sign, lines by number, every
 stop in a town, and (with Transitous on) shops, addresses and landmarks with the stops around them,
@@ -83,13 +84,15 @@ PIN?". While locked, your API keys stay encrypted with the PIN; bus alerts and t
 copy in memory only while they run. LijnCtrl only talks to api.delijn.be, and, once you turn it on,
 api.transitous.org; map tiles come from tile.openstreetmap.org. No analytics or tracking.
 
-While a bus alert waits, trip guidance runs or disruption alerts are on, LijnCtrl keeps running when
-you close its window, and starts at login (`--background`) so alerts survive a restart.
+While a bus alert waits, trip guidance runs, or disruption alerts or a leave reminder are on, LijnCtrl
+keeps running when you close its window, and starts at login (`--background`) so alerts survive a
+restart.
 
 With [NtfyCtrl](https://github.com/VoidedKN0X/NtfyCtrl-Linux) installed and switched on, LijnCtrl
-doesn't stay running for disruption alerts: NtfyCtrl's one small service wakes it every half hour
-(without a window), it checks, notifies and ends again. It then only stays running while a bus alert
-or trip guidance is set. Without NtfyCtrl everything works as described above.
+doesn't stay running for disruption alerts or leave reminders: NtfyCtrl's one small service wakes it
+every half hour, and at the time of a reminder (without a window), it checks, notifies and ends again.
+It then only stays running while a bus alert or trip guidance is set. Without NtfyCtrl everything
+works as described above.
 
 Not possible on Phosh: hiding the app in screenshots and in the app switcher (no such feature exists
 for apps there, so those two switches aren't offered), the Android 16 Live Update chip and progress

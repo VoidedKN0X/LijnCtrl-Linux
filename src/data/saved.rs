@@ -136,6 +136,10 @@ pub struct SavedData {
     pub work: Option<SavedPoint>,
     /// Disruptions already notified about.
     pub seen: Vec<String>,
+    /// "Time to leave" reminders for the route between Home and Work.
+    pub reminders: Vec<crate::leave::LeaveReminder>,
+    /// Which of their moments have been dealt with.
+    pub reminded: crate::leave::Handled,
 }
 
 impl SavedData {
@@ -198,6 +202,11 @@ pub fn start_empty() {
     *STATE.lock().unwrap() = State::Ready;
 }
 
+/// Looks at the saved data without copying it (don't call back into this module from `f`).
+pub fn read<T>(f: impl FnOnce(&SavedData) -> T) -> Option<T> {
+    DATA.lock().unwrap().as_ref().map(f)
+}
+
 /// The saved data right now (any thread).
 pub fn get() -> SavedData {
     DATA.lock().unwrap().clone().unwrap_or_default()
@@ -208,6 +217,7 @@ pub fn update(f: impl FnOnce(&mut SavedData)) -> bool {
     if state() == State::Unreadable {
         return false;
     }
+    let mut leave_changed = false;
     let next = {
         let mut g = DATA.lock().unwrap();
         let d = g.get_or_insert_with(SavedData::default);
@@ -216,10 +226,18 @@ pub fn update(f: impl FnOnce(&mut SavedData)) -> bool {
         if *d == before {
             return true;
         }
+        if d.reminders != before.reminders || d.home != before.home || d.work != before.work {
+            crate::leave::settle(&before, d, crate::time::now());
+            leave_changed = true;
+        }
         d.clone()
     };
     let ok = serde_json::to_vec(&next).map(|j| sealed::write(&path(), &j)).unwrap_or(false);
     notify();
+    if leave_changed {
+        // Whether LijnCtrl has to run for them, or NtfyCtrl wake it, follows what's saved.
+        crate::alerts::apply();
+    }
     ok
 }
 

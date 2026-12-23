@@ -29,6 +29,7 @@ mod alerts;
 mod api;
 mod data;
 mod i18n;
+mod leave;
 mod location;
 mod ntfyctrl;
 mod repo;
@@ -92,8 +93,9 @@ fn main() -> gtk::glib::ExitCode {
         let a = app.clone();
         open.connect_activate(move |_, v| {
             activate(&a, true);
-            if let (Some(target), Some(w)) = (v.and_then(|v| v.str().map(str::to_owned)).filter(|s| !s.is_empty()), ui::window::Window::current()) {
-                ui::open_target(&w, &target);
+            // Behind the app lock or before setup is done it waits for the tabs.
+            if let Some(target) = v.and_then(|v| v.str().map(str::to_owned)).filter(|s| !s.is_empty()) {
+                ui::home::request_launch(&target);
             }
         });
         app.add_action(&open);

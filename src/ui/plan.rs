@@ -289,34 +289,66 @@ fn quick_place(win: &Window, slot: saved::Slot) -> gtk::Box {
     c
 }
 
-/// "Home → Work" or "Work → Home": your two saved places, leaving now.
-fn between(win: &Window, label: &str, a: saved::SavedPoint, b: saved::SavedPoint) -> gtk::Box {
+/// A card with an icon, a title and a smaller line under it.
+fn action_card(icon: &str, label: &str, detail: &str, chevron: bool, on: impl Fn() + 'static) -> gtk::Box {
     let c = card();
     c.set_hexpand(true);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     row.add_css_class("quick-place");
-    row.append(&gtk::Image::builder().icon_name("lijn-directions-symbolic").css_classes(["accent-icon"]).build());
+    row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
-    col.append(&gtk::Label::builder().label(format!("{} → {}", a.name, b.name)).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+    let d = gtk::Label::builder().label(detail).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build();
+    col.append(&d);
     row.append(&col);
-    let w = win.clone();
-    c.append(&widgets::row_button(&row, move || {
-        STATE.with(|s| {
-            let mut s = s.borrow_mut();
-            s.from = Some(a.to_point());
-            s.to = Some(b.to_point());
-            s.mode = TimeMode::Now;
-            s.time = None;
-            s.results = None;
-            s.error = None;
-        });
-        render();
-        if prefs::load().use_transitous {
-            plan(&w);
-        }
-    }));
+    if chevron {
+        // The full width: both times fit, on two lines at large text.
+        d.set_wrap(true);
+        d.set_lines(2);
+        col.set_hexpand(true);
+        row.append(&gtk::Image::builder().icon_name("go-next-symbolic").css_classes(["dim-label"]).build());
+    }
+    c.append(&widgets::row_button(&row, on));
     c
+}
+
+/// "Home → Work" or "Work → Home": your two saved places, leaving now.
+fn between(win: &Window, label: &str, a: saved::SavedPoint, b: saved::SavedPoint) -> gtk::Box {
+    let w = win.clone();
+    action_card("lijn-directions-symbolic", label, &format!("{} → {}", a.name, b.name), false, move || go_between(&w, &a, &b))
+}
+
+fn go_between(win: &Window, a: &saved::SavedPoint, b: &saved::SavedPoint) {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.from = Some(a.to_point());
+        s.to = Some(b.to_point());
+        s.mode = TimeMode::Now;
+        s.time = None;
+        s.results = None;
+        s.error = None;
+    });
+    render();
+    if prefs::load().use_transitous {
+        plan(win);
+    }
+}
+
+/// A tapped leave reminder: the way to work or back home, leaving now.
+pub fn commute(win: &Window, to_work: bool) {
+    win.select_tab("plan");
+    if let (Some(h), Some(w)) = (saved::place(saved::Slot::Home), saved::place(saved::Slot::Work)) {
+        let (a, b) = if to_work { (h, w) } else { (w, h) };
+        go_between(win, &a, &b);
+    }
+}
+
+/// The card that opens the leave reminders, with the times that are on.
+fn reminders_card(win: &Window) -> gtk::Box {
+    let on: Vec<String> = saved::read(crate::leave::active).unwrap_or_default().iter().map(|r| format!("{} {}", if r.to_work { t("Home → Work") } else { t("Work → Home") }, r.clock())).collect();
+    let detail = if on.is_empty() { t("Off").to_string() } else { on.join(" · ") };
+    let w = win.clone();
+    action_card("lijn-bell-symbolic", t("Leave reminders"), &detail, true, move || crate::ui::leave::open(&w))
 }
 
 /// Picks a day and a clock time (Belgian time).
@@ -353,15 +385,27 @@ fn pick_date(win: &Window) {
 fn pick_time(win: &Window) {
     let at = STATE.with(|s| s.borrow().time).unwrap_or_else(time::now);
     let l = time::local(at);
+    clock_dialog(win, l.hour, l.minute, move |h, m| {
+        STATE.with(|s| {
+            let mut s = s.borrow_mut();
+            s.time = Some(time::at(l.date, h, m));
+            s.results = None;
+        });
+        render();
+    });
+}
+
+/// Asks for a clock time, from [hour]:[minute].
+pub fn clock_dialog(win: &Window, hour: u32, minute: u32, on: impl Fn(u32, u32) + 'static) {
     let d = adw::AlertDialog::new(None, None);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.set_halign(gtk::Align::Center);
     let h = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
-    h.set_value(l.hour as f64);
+    h.set_value(hour as f64);
     h.set_orientation(gtk::Orientation::Vertical);
     h.set_wrap(true);
     let m = gtk::SpinButton::with_range(0.0, 59.0, 1.0);
-    m.set_value(l.minute as f64);
+    m.set_value(minute as f64);
     m.set_orientation(gtk::Orientation::Vertical);
     m.set_wrap(true);
     for s in [&h, &m] {
@@ -381,12 +425,10 @@ fn pick_time(win: &Window) {
         if r != "ok" {
             return;
         }
-        STATE.with(|s| {
-            let mut s = s.borrow_mut();
-            s.time = Some(time::at(l.date, h.value() as u32, m.value() as u32));
-            s.results = None;
-        });
-        render();
+        // A number typed and not confirmed yet counts too.
+        h.update();
+        m.update();
+        on(h.value() as u32, m.value() as u32);
     });
     d.present(Some(win.widget()));
 }
@@ -468,6 +510,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 r2.append(&between(&win, t("Home → Work"), h.clone(), w.clone()));
                 r2.append(&between(&win, t("Work → Home"), w, h));
                 body.append(&r2);
+                body.append(&reminders_card(&win));
             }
             let modes = vec![(0usize, t("Leave now").to_string()), (1, t("Leave at").to_string()), (2, t("Arrive by").to_string())];
             let sel = match mode {

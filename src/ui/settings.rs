@@ -21,6 +21,19 @@ pub fn open(win: &Window) {
     win.push(&page);
 }
 
+/// "Run in the background", for bus and disruption alerts and the leave reminders.
+pub fn background_row(on: bool) -> adw::SwitchRow {
+    let sub = if crate::alerts::via_ntfyctrl() {
+        t("NtfyCtrl wakes LijnCtrl for disruption checks and leave reminders, so it only stays running while a bus alert is set. Off: no alerts or reminders while it's closed.")
+    } else {
+        t("Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts and leave reminders. Off: none of them while it's closed.")
+    };
+    widgets::switch_row(t("Run in the background"), Some(sub), Some("lijn-departures-symbolic"), on, |v| {
+        prefs::update(|p| p.run_in_background = v);
+        crate::alerts::apply();
+    })
+}
+
 fn fill(win: &Window, body: &gtk::Box) {
     widgets::clear(body);
     let p = prefs::load();
@@ -71,15 +84,7 @@ fn fill(win: &Window, body: &gtk::Box) {
             crate::alerts::check_disruptions(true);
         }
     }));
-    let bg_sub = if crate::alerts::via_ntfyctrl() {
-        t("NtfyCtrl checks for disruptions every half hour, so LijnCtrl only stays running while a bus alert is set. Off: no bus or disruption alerts while it's closed.")
-    } else {
-        t("Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.")
-    };
-    g.add(&widgets::switch_row(t("Run in the background"), Some(bg_sub), Some("lijn-departures-symbolic"), p.run_in_background, |v| {
-        prefs::update(|p| p.run_in_background = v);
-        crate::alerts::apply();
-    }));
+    g.add(&background_row(p.run_in_background));
     body.append(&g.root);
 
     let g = Group::new(Some(t("Live buses and trams"))).with_footer(t("Shows where your bus or tram is right now on the trip map and the route map, from De Lijn's live vehicle feed. This needs a second, free key from De Lijn: the GTFS Realtime subscription."));

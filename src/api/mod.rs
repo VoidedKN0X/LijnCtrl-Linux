@@ -69,8 +69,8 @@ pub fn humanize(err: &anyhow::Error) -> String {
     t("Something went wrong").into()
 }
 
-/// For tests on a device: LIJNCTRL_TEST_BASE=http://127.0.0.1:8080 sends De Lijn's requests to a
-/// local test server instead (never set in normal use). Transitous is always the real one.
+/// For tests on a device: LIJNCTRL_TEST_BASE=http://127.0.0.1:8080 sends De Lijn's and
+/// Transitous' requests to a local test server instead (never set in normal use).
 pub fn test_base() -> Option<&'static str> {
     static B: OnceLock<Option<String>> = OnceLock::new();
     B.get_or_init(|| crate::hook!("LIJNCTRL_TEST_BASE").ok().filter(|s| s.starts_with("http://127.0.0.1") || s.starts_with("http://localhost")))
@@ -103,7 +103,7 @@ pub fn transitous_http() -> &'static reqwest::Client {
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(45))
             .redirect(reqwest::redirect::Policy::none())
-            .https_only(true)
+            .https_only(test_base().is_none())
             .build()
             .expect("HTTP client")
     })
