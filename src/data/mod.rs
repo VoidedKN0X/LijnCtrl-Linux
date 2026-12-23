@@ -6,5 +6,6 @@ pub mod keys;
 pub mod lines;
 pub mod lock;
 pub mod prefs;
+pub mod reset;
 pub mod saved;
 pub mod sealed;

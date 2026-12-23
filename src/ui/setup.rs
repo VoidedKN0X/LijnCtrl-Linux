@@ -67,7 +67,7 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     steps.set_margin_end(20);
     steps.set_margin_top(18);
     steps.set_margin_bottom(18);
-    steps.append(&gtk::Label::builder().label(t("How to get a key")).xalign(0.0).css_classes(["title-4"]).build());
+    steps.append(&gtk::Label::builder().label(t("How to get a key")).xalign(0.0).wrap(true).css_classes(["title-4"]).build());
     steps.append(&step(1, t("Make a free account on De Lijn's developer portal, data.delijn.be.")));
     steps.append(&step(2, t("Under Products, subscribe to the free Open Data product. One key covers both De Lijn APIs that LijnCtrl uses (departures and stop search).")));
     steps.append(&step(3, t("Open your profile on the portal, copy the primary key, and paste it below.")));
@@ -98,12 +98,12 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
         let tr = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         let tc = gtk::Box::new(gtk::Orientation::Vertical, 2);
         tc.set_hexpand(true);
-        tc.append(&gtk::Label::builder().label(t("Use Transitous")).xalign(0.0).build());
+        tc.append(&gtk::Label::builder().label(t("Use Transitous")).xalign(0.0).wrap(true).build());
         tc.append(&widgets::text(t("Plan routes (trains included, with live delays) and find addresses and places. Where you plan to and what you search for is sent to transitous.org. Change this any time in Settings."), &["dim-label", "caption"]));
         tr.append(&tc);
         tr.append(&use_transitous);
         opt.append(&tr);
-        opt.append(&gtk::Label::builder().label(t("Live buses and trams")).xalign(0.0).margin_top(6).build());
+        opt.append(&gtk::Label::builder().label(t("Live buses and trams")).xalign(0.0).wrap(true).margin_top(6).build());
         opt.append(&widgets::text(t("To see where your bus or tram is right now, subscribe to De Lijn's free GTFS Realtime product on the same portal and paste its key here. You can also add it later in Settings."), &["dim-label", "caption"]));
         let gl = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
         gl.append(&gtfs_entry);
@@ -254,7 +254,7 @@ pub fn open_gtfs_key(win: &Window) {
     col.append(&widgets::card(&steps, false));
     let has = apikey::has(apikey::Which::Gtfs);
     if has {
-        col.append(&gtk::Label::builder().label(t("A GTFS Realtime key is saved.")).xalign(0.0).css_classes(["heading", "accent-text"]).build());
+        col.append(&gtk::Label::builder().label(t("A GTFS Realtime key is saved.")).xalign(0.0).wrap(true).css_classes(["heading", "accent-text"]).build());
     }
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let entry = key_entry(if has { t("New GTFS Realtime key") } else { t("GTFS Realtime key") });

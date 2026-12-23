@@ -185,7 +185,7 @@ fn end_row(icon: &str, label: &str, point: Option<&PlanPoint>, on: impl Fn() + '
     row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
     col.append(&widgets::label(label));
-    let name = gtk::Label::builder().label(point.map(|p| p.name.clone()).unwrap_or_else(|| t("Choose a stop, address or place").into())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    let name = gtk::Label::builder().label(point.map(|p| p.name.clone()).unwrap_or_else(|| t("Choose a stop, address or place").into())).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build();
     if point.is_none() {
         name.add_css_class("dim-label");
     }
@@ -259,7 +259,7 @@ fn quick_place(win: &Window, slot: saved::Slot) -> gtk::Box {
     row.append(&gtk::Image::builder().icon_name(if slot == saved::Slot::Home { "go-home-symbolic" } else { "lijn-work-symbolic" }).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_hexpand(true);
-    col.append(&gtk::Label::builder().label(if slot == saved::Slot::Home { t("Go home") } else { t("Go to work") }).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
+    col.append(&gtk::Label::builder().label(if slot == saved::Slot::Home { t("Go home") } else { t("Go to work") }).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
     col.append(&gtk::Label::builder().label(place.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| t("Tap to set").into())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     row.append(&col);
     let w = win.clone();
@@ -297,7 +297,7 @@ fn between(win: &Window, label: &str, a: saved::SavedPoint, b: saved::SavedPoint
     row.add_css_class("quick-place");
     row.append(&gtk::Image::builder().icon_name("lijn-directions-symbolic").css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
-    col.append(&gtk::Label::builder().label(label).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
+    col.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
     col.append(&gtk::Label::builder().label(format!("{} → {}", a.name, b.name)).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     row.append(&col);
     let w = win.clone();

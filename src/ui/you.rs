@@ -9,8 +9,8 @@ use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
 
 const SPONSOR_URL: &str = "https://github.com/sponsors/VoidedKN0X";
-const REPO_URL: &str = "https://github.com/VoidedKN0X/LijnCtrl";
-const ISSUES_URL: &str = "https://github.com/VoidedKN0X/LijnCtrl/issues";
+const REPO_URL: &str = "https://github.com/VoidedKN0X/LijnCtrl-Linux";
+const ISSUES_URL: &str = "https://github.com/VoidedKN0X/LijnCtrl-Linux/issues";
 const LICENCE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 const PORTAL_URL: &str = "https://data.delijn.be/";
 
@@ -60,7 +60,7 @@ pub fn open(win: &Window) {
     let about = Group::new(Some(t("About"))).with_footer(t("Departures, stops and disruptions come from De Lijn's open data. LijnCtrl isn't made or endorsed by De Lijn."));
     for (title, sub, icon, url) in [
         (t("Report a bug"), t("Found a problem or have an idea? Open an issue on GitHub"), "dialog-warning-symbolic", ISSUES_URL),
-        (t("Source code"), t("github.com/VoidedKN0X/LijnCtrl"), "text-x-generic-symbolic", REPO_URL),
+        (t("Source code"), t("github.com/VoidedKN0X/LijnCtrl-Linux"), "text-x-generic-symbolic", REPO_URL),
         (t("Licence"), t("GNU General Public License v3.0"), "x-office-document-symbolic", LICENCE_URL),
     ] {
         let w = win.clone();

@@ -422,5 +422,6 @@
 "{n} saved stops": "{n} gespeicherte Haltestellen",
 "{n} stop": "{n} Haltestelle",
 "{n} stops": "{n} Haltestellen",
-"© OpenStreetMap contributors": "© OpenStreetMap-Mitwirkende"
+"© OpenStreetMap contributors": "© OpenStreetMap-Mitwirkende",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, deshalb bleibt die App-Sperre an. Versuche es noch einmal."
 }

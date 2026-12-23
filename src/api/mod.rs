@@ -99,7 +99,7 @@ pub fn transitous_http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
         reqwest::Client::builder()
-            .user_agent(concat!("LijnCtrl/", env!("CARGO_PKG_VERSION"), " (+https://github.com/VoidedKN0X/LijnCtrl)"))
+            .user_agent(concat!("LijnCtrl/", env!("CARGO_PKG_VERSION"), " (+https://github.com/VoidedKN0X/LijnCtrl-Linux)"))
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(45))
             .redirect(reqwest::redirect::Policy::none())

@@ -422,5 +422,6 @@
 "{n} saved stops": "{n} bewaarde haltes",
 "{n} stop": "{n} halte",
 "{n} stops": "{n} haltes",
-"© OpenStreetMap contributors": "© OpenStreetMap-bijdragers"
+"© OpenStreetMap contributors": "© OpenStreetMap-bijdragers",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Kon niet alles verwijderen, dus de app-vergrendeling blijft aan. Probeer het opnieuw."
 }
