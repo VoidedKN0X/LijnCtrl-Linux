@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-23)
+
+Pages and names are no longer cut off with large text. "Forgot PIN?" deletes your API keys first and takes the app lock off last; if it is interrupted, LijnCtrl finishes it at the next start. "Source code" and "Report a bug" now open this app's own page.
+
 ## v1.0.9 (2026-12-22)
 
 With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about a quarter of the processor time it did (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.

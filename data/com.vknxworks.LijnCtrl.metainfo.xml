@@ -60,6 +60,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.10" date="2026-12-23">
+      <description>
+        <p>Pages and names are no longer cut off with large text. "Forgot PIN?" deletes your API keys first and takes the app lock off last; if it is interrupted, LijnCtrl finishes it at the next start. "Source code" and "Report a bug" now open this app's own page.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.10</url>
+    </release>
     <release version="1.0.9" date="2026-12-22">
       <description>
         <p>With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about a quarter of the processor time it did (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.</p>
