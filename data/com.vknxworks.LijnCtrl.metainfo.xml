@@ -5,20 +5,50 @@
   <project_license>GPL-3.0-only</project_license>
   <name>LijnCtrl</name>
   <summary>Live De Lijn bus and tram departures for your stops</summary>
+  <summary xml:lang="nl">Live vertrektijden van De Lijn-bussen en -trams aan je haltes</summary>
+  <summary xml:lang="fr">Départs en direct des bus et trams De Lijn à vos arrêts</summary>
+  <summary xml:lang="de">Live-Abfahrten der Busse und Straßenbahnen von De Lijn an deinen Haltestellen</summary>
   <developer id="com.vknxworks">
     <name>VKNXWorks</name>
   </developer>
   <description>
     <p>LijnCtrl shows live De Lijn bus and tram departures for your stops in Flanders, with routes from Transitous. It uses De Lijn's open data with a free API key of your own.</p>
+    <p xml:lang="nl">LijnCtrl toont live vertrektijden van bussen en trams van De Lijn aan je haltes in Vlaanderen, met routes van Transitous. Het gebruikt de open data van De Lijn met een eigen, gratis API-sleutel.</p>
+    <p xml:lang="fr">LijnCtrl affiche les départs en direct des bus et trams De Lijn à vos arrêts en Flandre, avec des itinéraires de Transitous. Il utilise les données ouvertes de De Lijn avec votre propre clé API gratuite.</p>
+    <p xml:lang="de">LijnCtrl zeigt Live-Abfahrten der Busse und Straßenbahnen von De Lijn an deinen Haltestellen in Flandern, mit Routen von Transitous. Es nutzt die offenen Daten von De Lijn mit deinem eigenen kostenlosen API-Schlüssel.</p>
     <p>Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Your saved stops and lines with live departures</li>
+      <li xml:lang="nl">Je bewaarde haltes en lijnen met live vertrektijden</li>
+      <li xml:lang="fr">Vos arrêts et lignes enregistrés avec départs en direct</li>
+      <li xml:lang="de">Deine gespeicherten Haltestellen und Linien mit Live-Abfahrten</li>
       <li>Line filters, so a stop only shows the lines you take</li>
+      <li xml:lang="nl">Lijnfilters, zodat een halte alleen de lijnen toont die jij neemt</li>
+      <li xml:lang="fr">Filtres de lignes, pour qu'un arrêt ne montre que les lignes que vous prenez</li>
+      <li xml:lang="de">Linienfilter, damit eine Haltestelle nur deine Linien zeigt</li>
       <li>"Your bus leaves in X minutes" alerts</li>
+      <li xml:lang="nl">Meldingen "Je bus vertrekt over X minuten"</li>
+      <li xml:lang="fr">Alertes « Votre bus part dans X minutes »</li>
+      <li xml:lang="de">Hinweise „Dein Bus fährt in X Minuten“</li>
       <li>A route planner from your location, a stop or an address</li>
+      <li xml:lang="nl">Een routeplanner vanaf je locatie, een halte of een adres</li>
+      <li xml:lang="fr">Un calculateur d'itinéraire depuis votre position, un arrêt ou une adresse</li>
+      <li xml:lang="de">Ein Routenplaner von deinem Standort, einer Haltestelle oder einer Adresse</li>
       <li>Live buses and trams on the map</li>
+      <li xml:lang="nl">Bussen en trams live op de kaart</li>
+      <li xml:lang="fr">Bus et trams en direct sur la carte</li>
+      <li xml:lang="de">Busse und Straßenbahnen live auf der Karte</li>
       <li>Search for stops and lines</li>
+      <li xml:lang="nl">Zoeken naar haltes en lijnen</li>
+      <li xml:lang="fr">Recherche d'arrêts et de lignes</li>
+      <li xml:lang="de">Suche nach Haltestellen und Linien</li>
       <li>Export and import of your stops and settings</li>
+      <li xml:lang="nl">Export en import van je haltes en instellingen</li>
+      <li xml:lang="fr">Export et import de vos arrêts et réglages</li>
+      <li xml:lang="de">Export und Import deiner Haltestellen und Einstellungen</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.LijnCtrl.desktop</launchable>

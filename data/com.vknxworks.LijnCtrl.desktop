@@ -2,7 +2,13 @@
 Type=Application
 Name=LijnCtrl
 GenericName=Bus and tram departures
+GenericName[nl]=Vertrektijden van bus en tram
+GenericName[fr]=Départs de bus et trams
+GenericName[de]=Bus- und Straßenbahnabfahrten
 Comment=Live De Lijn bus and tram departures for your stops
+Comment[nl]=Live vertrektijden van De Lijn-bussen en -trams aan je haltes
+Comment[fr]=Départs en direct des bus et trams De Lijn à vos arrêts
+Comment[de]=Live-Abfahrten der Busse und Straßenbahnen von De Lijn an deinen Haltestellen
 Exec=lijnctrl
 Icon=com.vknxworks.LijnCtrl
 Terminal=false
