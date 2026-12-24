@@ -123,6 +123,8 @@ fn main() -> gtk::glib::ExitCode {
 fn activate(app: &adw::Application, show: bool) {
     if let Some(w) = ui::window::Window::current() {
         if show {
+            // Locked before it's on the screen again, not once it is.
+            ui::lock::before_showing();
             w.present();
         }
         return;

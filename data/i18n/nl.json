@@ -479,7 +479,7 @@
 "Saves your keys in a file, so you don't have to look them up again for another phone or computer. The file is always encrypted with a password you choose here.": "Bewaart je sleutels in een bestand, zodat je ze niet opnieuw moet opzoeken voor een andere telefoon of computer. Het bestand is altijd versleuteld met een wachtwoord dat je hier kiest.",
 "That isn't a LijnCtrl file with API keys": "Dat is geen LijnCtrl-bestand met API-sleutels",
 "The passwords aren't the same": "De wachtwoorden zijn niet hetzelfde",
-"The same password again": "Nog eens hetzelfde wachtwoord",
+"The same password again": "Herhaal het wachtwoord",
 "There is no De Lijn API key in this file. You still have to fill that one in.": "Er zit geen API-sleutel van De Lijn in dit bestand. Die moet je nog invullen.",
 "This file is damaged or incomplete. Export your keys again on the other device.": "Dit bestand is beschadigd of onvolledig. Exporteer je sleutels opnieuw op het andere toestel.",
 "Wrong password. Nothing was changed.": "Verkeerd wachtwoord. Er is niets veranderd.",

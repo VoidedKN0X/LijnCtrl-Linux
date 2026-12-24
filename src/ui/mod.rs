@@ -2,6 +2,7 @@
 pub mod home;
 pub mod journey;
 pub mod line;
+pub mod cover;
 pub mod lock;
 pub mod map;
 pub mod nearby;

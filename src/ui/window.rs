@@ -38,8 +38,8 @@ impl Window {
             .default_height(800)
             .width_request(360)
             .height_request(294)
-            .content(&toasts)
             .build();
+        crate::ui::cover::install(&win, &toasts);
         // With alerts running, closing the window keeps LijnCtrl running in the background.
         win.connect_close_request(|w| {
             crate::ui::lock::on_background();

@@ -128,6 +128,12 @@ pub fn open_export(win: &Window) {
                     say(&error, t("Couldn't write the file. Nothing was exported."));
                     return;
                 };
+                // Locked while the file was being made: no file chooser over the lock.
+                if lock::enabled() && !lock::is_open() {
+                    working(false);
+                    say(&error, t("Couldn't write the file. Nothing was exported."));
+                    return;
+                }
                 let fd = gtk::FileDialog::builder().title(t("Export API keys")).initial_name(format!("lijnctrl-keys-{}.json", crate::time::today())).build();
                 crate::ui::lock::expect_return();
                 let w = win.clone();
