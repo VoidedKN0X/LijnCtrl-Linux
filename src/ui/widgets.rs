@@ -251,6 +251,7 @@ pub fn confirm(win: &Window, title: &str, body: Option<&str>, confirm_label: &st
 pub fn prompt(win: &Window, title: &str, body: Option<&str>, initial: &str, placeholder: &str, confirm_label: &str, purpose: gtk::InputPurpose, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let e = gtk::Entry::builder().text(initial).placeholder_text(placeholder).input_purpose(purpose).activates_default(true).build();
+    e.update_property(&[gtk::accessible::Property::Label(title)]);
     d.set_extra_child(Some(&e));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);

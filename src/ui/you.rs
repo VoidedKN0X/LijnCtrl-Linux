@@ -19,6 +19,7 @@ pub fn open(win: &Window) {
     let header = gtk::Box::builder().spacing(16).margin_start(20).margin_end(20).margin_top(10).margin_bottom(12).build();
     let badge = gtk::Image::builder().icon_name("lijn-bus-symbolic").pixel_size(32).css_classes(["icon-tile"]).build();
     badge.set_size_request(68, 68);
+    badge.set_valign(gtk::Align::Center);
     header.append(&badge);
     let names = gtk::Box::new(gtk::Orientation::Vertical, 4);
     names.set_hexpand(true);
