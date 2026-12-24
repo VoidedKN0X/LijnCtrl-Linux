@@ -9,7 +9,7 @@ use adw::prelude::*;
 
 use crate::api::delijn::{self, ApiStop, StopKey};
 use crate::api::transitous::{self, Journey, PlaceResult, PlanPoint};
-use crate::data::{lines, prefs, saved};
+use crate::data::{lines, prefs, saved, shortcuts};
 use crate::i18n::{f, p, t};
 use crate::location::{self, Fix};
 use crate::ui::window::Window;
@@ -268,6 +268,16 @@ fn quick_place(win: &Window, slot: saved::Slot) -> gtk::Box {
     let mut items: Vec<(String, bool, Rc<dyn Fn()>)> = vec![];
     let w = win.clone();
     items.push((t("Change").into(), false, Rc::new(move || pick_place(&w, false, Some(slot), false))));
+    let (w, on) = (win.clone(), shortcuts::pinned(slot));
+    items.push((if on { t("Remove from home screen") } else { t("Add to home screen") }.into(), false, Rc::new(move || {
+        let ok = if on { shortcuts::unpin(slot) } else { shortcuts::pin(slot) };
+        w.toast(match (ok, on) {
+            (true, false) => t("Added. It's among your apps"),
+            (true, true) => t("Removed from the home screen"),
+            (false, _) => t("Couldn't change the home screen"),
+        });
+        render();
+    })));
     if place.is_some() {
         items.push((t("Remove").into(), true, Rc::new(move || saved::set_place(slot, None))));
     }

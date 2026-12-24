@@ -443,5 +443,12 @@
 "Erase it for good?": "Definitief wissen?",
 "Erase everything": "Alles wissen",
 "Continue": "Doorgaan",
-"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Vergeet je ze, dan kun je alleen verder door alles in LijnCtrl te wissen."
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Vergeet je ze, dan kun je alleen verder door alles in LijnCtrl te wissen.",
+"Add to home screen": "Toevoegen aan startscherm",
+"Added. It's among your apps": "Toegevoegd. Hij staat bij je apps",
+"Couldn't change the home screen": "Kon het startscherm niet aanpassen",
+"Remove from home screen": "Verwijderen van startscherm",
+"Removed from the home screen": "Van het startscherm gehaald",
+"Route home from here": "Route naar huis vanaf hier",
+"Route to work from here": "Route naar het werk vanaf hier"
 }

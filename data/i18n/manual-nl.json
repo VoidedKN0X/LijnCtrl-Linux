@@ -12,5 +12,12 @@
  "github.com/VoidedKN0X/LijnCtrl": "github.com/VoidedKN0X/LijnCtrl",
  "transitous.org/sources": "transitous.org/sources",
  "Run in the background": "Op de achtergrond draaien",
- "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Houdt LijnCtrl actief nadat je het sluit, en start het wanneer je inlogt, voor meldingen. Uit: geen bus- of storingsmeldingen terwijl het gesloten is."
+ "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Houdt LijnCtrl actief nadat je het sluit, en start het wanneer je inlogt, voor meldingen. Uit: geen bus- of storingsmeldingen terwijl het gesloten is.",
+ "Add to home screen": "Toevoegen aan startscherm",
+ "Added. It's among your apps": "Toegevoegd. Hij staat bij je apps",
+ "Couldn't change the home screen": "Kon het startscherm niet aanpassen",
+ "Remove from home screen": "Verwijderen van startscherm",
+ "Removed from the home screen": "Van het startscherm gehaald",
+ "Route home from here": "Route naar huis vanaf hier",
+ "Route to work from here": "Route naar het werk vanaf hier"
 }

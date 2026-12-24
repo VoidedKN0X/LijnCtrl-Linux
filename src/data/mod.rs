@@ -10,3 +10,4 @@ pub mod reset;
 pub mod saved;
 pub mod sealed;
 pub mod start;
+pub mod shortcuts;

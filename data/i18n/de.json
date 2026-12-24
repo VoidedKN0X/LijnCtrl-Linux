@@ -443,5 +443,12 @@
 "Erase it for good?": "Endgültig löschen?",
 "Erase everything": "Alles löschen",
 "Continue": "Weiter",
-"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones. Vergisst du sie, geht es nur weiter, wenn du alles in LijnCtrl löschst."
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones. Vergisst du sie, geht es nur weiter, wenn du alles in LijnCtrl löschst.",
+"Add to home screen": "Zum Startbildschirm hinzufügen",
+"Added. It's among your apps": "Hinzugefügt. Du findest es bei deinen Apps",
+"Couldn't change the home screen": "Startbildschirm konnte nicht geändert werden",
+"Remove from home screen": "Vom Startbildschirm entfernen",
+"Removed from the home screen": "Vom Startbildschirm entfernt",
+"Route home from here": "Route nach Hause von hier",
+"Route to work from here": "Route zur Arbeit von hier"
 }
