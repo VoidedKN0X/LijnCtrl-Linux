@@ -374,9 +374,10 @@ pub fn disable() -> bool {
         return false;
     }
     close();
+    // The file first: ended halfway, a lock without its keys would be one that no PIN opens.
+    let _ = std::fs::remove_file(path());
     keys::delete(keys::LOCK_BIOMETRIC);
     keys::delete(keys::LOCK_PEPPER);
-    let _ = std::fs::remove_file(path());
     MARKED.store(false, std::sync::atomic::Ordering::SeqCst);
     true
 }
