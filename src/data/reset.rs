@@ -88,6 +88,7 @@ fn erase() -> bool {
     // Its places in files of the system and of NtfyCtrl.
     let _ = std::fs::remove_file(glib::user_config_dir().join("autostart").join(format!("{id}.Background.desktop")));
     let _ = std::fs::remove_file(glib::user_config_dir().join("ntfyctrl/apps.d").join(format!("{id}.json")));
+    crate::data::shortcuts::forget();
     let config = empty(&prefs::dir(), &["lock.json", MARKER]);
     let data = empty(&glib::user_data_dir().join("lijnctrl"), &[]);
     let cache = empty(&glib::user_cache_dir().join("lijnctrl"), &[]);

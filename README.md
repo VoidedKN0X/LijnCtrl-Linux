@@ -41,7 +41,7 @@ line's disruptions, and a map with every vehicle on the line.
 arriving by a time, planned by Transitous with every Belgian operator, trains included, and live
 delays. Each route on a map (which can follow your location), recent routes one tap away, **Go home
 / Go to work** and **Home → Work / Work → Home** in one tap, also in the app icon's menu (long-press
-it in the app grid). Each walk can be handed to a map app (MapsCtrl, GNOME Maps, …) for walking
+it in the app grid) or as their own icons among your apps (long-press one, *Add to home screen*). Each walk can be handed to a map app (MapsCtrl, GNOME Maps, …) for walking
 directions. **Trip guidance**: one notification, kept up to date, tells you what's next and alerts
 you when to leave, when your bus or tram is coming and when to get off, with live times.
 
@@ -97,8 +97,7 @@ works as described above.
 Not possible on Phosh: hiding the app in screenshots and in the app switcher (no such feature exists
 for apps there, so those two switches aren't offered), the Android 16 Live Update chip and progress
 bar for trip guidance (it is an ordinary notification that's updated), a different notification text
-on the lock screen (that's Phosh's own setting), pinning the Go home / Go to work shortcuts to the
-home screen (Phosh has no such launcher feature; they're in the app icon's menu instead), a share
+on the lock screen (that's Phosh's own setting), a share
 sheet (Phosh has none: Share copies the departure's text, ready to paste), the system's location
 permission prompt and settings page (GeoClue and Phosh ask instead; "Open location settings" opens
 GNOME Settings), keeping other apps' floating windows off the PIN screen (Wayland already does), and

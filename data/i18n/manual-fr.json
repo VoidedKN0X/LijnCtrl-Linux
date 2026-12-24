@@ -7,5 +7,12 @@
  "Theme": "Thème",
  "Your saved stops, lines and routes are stored encrypted on this phone, and the key that opens them is missing from the keyring or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too.": "Vos arrêts, lignes et itinéraires enregistrés sont stockés chiffrés sur ce téléphone, et la clé qui les ouvre manque dans le trousseau ou ne correspond plus. Rien n'a été supprimé ni modifié. Réessayez d'abord ; redémarrer le téléphone peut aussi aider.",
  "Run in the background": "Fonctionner en arrière-plan",
- "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Garde LijnCtrl actif après sa fermeture et le lance à la connexion, pour les alertes. Désactivé : pas d'alertes de bus ni de perturbations quand il est fermé."
+ "Keeps LijnCtrl running after you close it, and starts it when you log in, for alerts. Off: no bus or disruption alerts while it's closed.": "Garde LijnCtrl actif après sa fermeture et le lance à la connexion, pour les alertes. Désactivé : pas d'alertes de bus ni de perturbations quand il est fermé.",
+ "Add to home screen": "Ajouter à l'écran d'accueil",
+ "Added. It's among your apps": "Ajouté. Il est parmi vos applis",
+ "Couldn't change the home screen": "Impossible de modifier l’écran d’accueil",
+ "Remove from home screen": "Retirer de l’écran d’accueil",
+ "Removed from the home screen": "Retiré de l’écran d’accueil",
+ "Route home from here": "Itinéraire vers le domicile depuis ici",
+ "Route to work from here": "Itinéraire vers le travail depuis ici"
 }
