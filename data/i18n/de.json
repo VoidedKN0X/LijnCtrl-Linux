@@ -1,4 +1,9 @@
 {
+"Your saved stops can't be read now": "Deine gespeicherten Haltestellen können gerade nicht gelesen werden",
+"This phone's keyring isn't answering, and it keeps the keys to your saved stops and your API key. Nothing is lost: LijnCtrl goes on by itself when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, und er verwahrt die Schlüssel zu deinen Haltestellen und deinem API-Schlüssel. Nichts ist verloren: LijnCtrl macht von selbst weiter, sobald der Schlüsselbund antwortet.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut.",
 "+{a0}": "+{a0}",
 "+{a0} min late": "+{a0} Min. später",
 "A GTFS Realtime key is saved.": "Ein GTFS-Realtime-Schlüssel ist gespeichert.",

@@ -156,10 +156,12 @@ pub enum State {
     Ready,
     /// The file is sealed and the key that opens it is missing or doesn't match.
     Unreadable,
+    /// The keyring hasn't answered yet, so it isn't known what is saved.
+    Silent,
 }
 
 static DATA: Mutex<Option<SavedData>> = Mutex::new(None);
-static STATE: Mutex<State> = Mutex::new(State::Ready);
+static STATE: Mutex<State> = Mutex::new(State::Silent);
 
 thread_local! {
     static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn()>)>> = const { RefCell::new(Vec::new()) };
@@ -183,7 +185,8 @@ pub fn load() -> State {
             Err(_) => (SavedData::default(), State::Unreadable),
         },
         Ok(None) => (SavedData::default(), State::Ready),
-        Err(()) => (SavedData::default(), State::Unreadable),
+        Err(sealed::Fault::Silent) => (SavedData::default(), State::Silent),
+        Err(sealed::Fault::Broken) => (SavedData::default(), State::Unreadable),
     };
     *DATA.lock().unwrap() = Some(data);
     *STATE.lock().unwrap() = state;
@@ -207,6 +210,11 @@ pub fn read<T>(f: impl FnOnce(&SavedData) -> T) -> Option<T> {
     DATA.lock().unwrap().as_ref().map(f)
 }
 
+/// What is saved arrived after the start: the screens are told.
+pub fn tell() {
+    notify();
+}
+
 /// The saved data right now (any thread).
 pub fn get() -> SavedData {
     DATA.lock().unwrap().clone().unwrap_or_default()
@@ -214,7 +222,7 @@ pub fn get() -> SavedData {
 
 /// Changes the saved data and writes it. Nothing is written while the file can't be opened.
 pub fn update(f: impl FnOnce(&mut SavedData)) -> bool {
-    if state() == State::Unreadable {
+    if state() != State::Ready {
         return false;
     }
     let mut leave_changed = false;

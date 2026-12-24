@@ -321,6 +321,15 @@ pub fn open_gtfs_key(win: &Window) {
     win.push(&page);
 }
 
+/// The keyring doesn't answer, so the API key and the saved stops can't be read yet. The next screen
+/// comes by itself (data/start.rs).
+pub fn waiting_page() -> adw::NavigationPage {
+    let v = widgets::empty_with_button("system-lock-screen-symbolic", t("Your saved stops can't be read now"), Some(t("This phone's keyring isn't answering, and it keeps the keys to your saved stops and your API key. Nothing is lost: LijnCtrl goes on by itself when the keyring answers.")), t("Try again"), crate::data::start::try_now);
+    let tv = adw::ToolbarView::new();
+    tv.set_content(Some(&v));
+    adw::NavigationPage::builder().title("LijnCtrl").tag("waiting").child(&tv).build()
+}
+
 /// The saved stops, lines and routes are encrypted and can't be opened. Nothing was deleted: try
 /// again, or start empty (keeping the unreadable file aside).
 pub fn unreadable_page(win: &Window) -> adw::NavigationPage {

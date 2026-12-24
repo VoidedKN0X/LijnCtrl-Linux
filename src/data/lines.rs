@@ -91,8 +91,10 @@ fn with<T>(f: impl FnOnce(&mut Cache) -> T) -> T {
                 }
             }
             Ok(None) => {}
+            // The keyring doesn't answer now: looked at again the next time.
+            Err(sealed::Fault::Silent) => c.loaded = false,
             // Only a cache: one that can't be opened is deleted and fetched again.
-            Err(()) => {
+            Err(sealed::Fault::Broken) => {
                 let _ = std::fs::remove_file(path());
             }
         }
@@ -101,6 +103,9 @@ fn with<T>(f: impl FnOnce(&mut Cache) -> T) -> T {
 }
 
 fn save() {
+    if with(|c| !c.loaded) {
+        return;
+    }
     let file = with(|c| CacheFile { lines: c.lines.values().cloned().collect(), colors: c.colors.clone(), colors_at: c.colors_at });
     if let Ok(j) = serde_json::to_vec(&file) {
         sealed::write(&path(), &j);

@@ -82,8 +82,7 @@ fn main() -> gtk::glib::ExitCode {
         }
         let p = data::prefs::load();
         theme::init("/com/vknxworks/LijnCtrl", &p.theme, p.wallpaper_colour, p.reduce_transparency);
-        data::apikey::init();
-        data::saved::load();
+        data::start::run();
         let quit = gio::SimpleAction::new("quit", None);
         let a = app.clone();
         quit.connect_activate(move |_, _| a.quit());

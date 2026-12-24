@@ -888,6 +888,10 @@ async fn run_guide(g: Rc<Guide>) {
 /// disruption alerts or a leave reminder are on.
 pub fn keeps_running() -> bool {
     let p = prefs::load();
+    if saved::state() == saved::State::Silent {
+        // Not known yet: it stays until it is.
+        return p.run_in_background;
+    }
     p.run_in_background && (!all_alerts().is_empty() || guide_running() || ((p.disruption_alerts || !leave_reminders().is_empty()) && !crate::ntfyctrl::in_use()))
 }
 
@@ -931,6 +935,13 @@ fn registration(p: &prefs::Prefs, alerts_waiting: bool, reminders: &[leave::Leav
 /// disruption check.
 pub fn apply() {
     let Some(app) = app() else { return };
+    if saved::state() == saved::State::Silent {
+        // Not known yet which reminders there are: nothing is taken away. Asked for again when it is.
+        HELD.with(|h| {
+            h.borrow_mut().get_or_insert_with(|| app.hold());
+        });
+        return;
+    }
     let p = prefs::load();
     let keep = keeps_running();
     HELD.with(|h| {

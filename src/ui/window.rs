@@ -52,6 +52,7 @@ impl Window {
         });
         win.connect_is_active_notify(|w| {
             if w.is_active() {
+                crate::data::start::try_now();
                 crate::ui::lock::on_foreground();
             } else {
                 crate::ui::lock::on_background();
@@ -135,6 +136,8 @@ impl Window {
             "locked"
         } else if locked {
             "home"
+        } else if crate::data::start::waiting() {
+            "waiting"
         } else if apikey::get(apikey::Which::Api).is_none() {
             "setup"
         } else if saved::state() == saved::State::Unreadable {
@@ -150,6 +153,7 @@ impl Window {
         let page = match want {
             "locked" => adw::NavigationPage::builder().title("LijnCtrl").tag("locked").child(&gtk::Box::new(gtk::Orientation::Vertical, 0)).build(),
             "setup" => crate::ui::setup::first_run_page(self),
+            "waiting" => crate::ui::setup::waiting_page(),
             "unreadable" => crate::ui::setup::unreadable_page(self),
             _ => crate::ui::home::page(self),
         };

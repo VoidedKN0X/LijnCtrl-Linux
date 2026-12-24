@@ -15,37 +15,47 @@ pub fn is_sealed(bytes: &[u8]) -> bool {
 
 /// Encrypts `plain` with the data key (made the first time with `create`). None without a keyring.
 pub fn seal(plain: &[u8], create: bool) -> Option<Vec<u8>> {
-    let key = keys::get(keys::DATA, create)?;
+    let key = keys::get(keys::DATA, create).ok().flatten()?;
     let mut out = MAGIC.to_vec();
     out.extend(keys::seal(&key, plain));
     // Only kept when it opens again.
-    if open(&out).as_deref() != Some(plain) {
+    if open(&out).as_deref() != Ok(plain) {
         return None;
     }
     Some(out)
 }
 
-/// Decrypts a sealed file; None when the key is missing or doesn't fit.
-pub fn open(bytes: &[u8]) -> Option<Vec<u8>> {
-    let data = bytes.strip_prefix(MAGIC)?;
-    let key = keys::get(keys::DATA, false)?;
-    keys::open(&key, data)
+/// Why a sealed file can't be opened.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Fault {
+    /// The keyring didn't answer: it may well open later.
+    Silent,
+    /// The key is missing or doesn't fit.
+    Broken,
+}
+
+/// Decrypts a sealed file.
+pub fn open(bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+    let data = bytes.strip_prefix(MAGIC).ok_or(Fault::Broken)?;
+    let key = keys::get(keys::DATA, false).map_err(|_| Fault::Silent)?.ok_or(Fault::Broken)?;
+    keys::open(&key, data).ok_or(Fault::Broken)
 }
 
 /// Reads a file that may be sealed: Ok(Some(plain)), Ok(None) when there's no file, Err when it can't be opened.
-pub fn read(path: &Path) -> Result<Option<Vec<u8>>, ()> {
+pub fn read(path: &Path) -> Result<Option<Vec<u8>>, Fault> {
     let Ok(bytes) = std::fs::read(path) else { return Ok(None) };
     if !is_sealed(&bytes) {
         return Ok(Some(bytes));
     }
-    open(&bytes).map(Some).ok_or(())
+    open(&bytes).map(Some)
 }
 
 /// Writes `plain` sealed when there's a data key (or one can be made), as plain JSON otherwise (as
-/// Android does on a phone without one).
+/// Android does on a phone without one). A sealed file is never replaced by a plain one.
 pub fn write(path: &Path, plain: &[u8]) -> bool {
     match seal(plain, true) {
         Some(s) => crate::data::prefs::write_private(path, &s),
+        None if std::fs::read(path).is_ok_and(|b| is_sealed(&b)) => false,
         None => crate::data::prefs::write_private(path, plain),
     }
 }

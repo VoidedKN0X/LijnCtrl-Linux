@@ -150,11 +150,10 @@ pub fn is_open() -> bool {
     VAULT_KEY.lock().map(|k| k.is_some()).unwrap_or(false)
 }
 
-fn derive_kek(pin: &str, salt: &[u8]) -> Option<[u8; 32]> {
-    let pepper = keys::get(keys::LOCK_PEPPER, true)?;
+fn derive_kek(pin: &str, salt: &[u8], pepper: &[u8; 32]) -> Option<[u8; 32]> {
     let mut stretched = [0u8; 32];
     pbkdf2::pbkdf2_hmac::<sha2::Sha256>(pin.as_bytes(), salt, PBKDF2_ROUNDS, &mut stretched);
-    let mut mac = <hmac::Hmac<sha2::Sha256> as Mac>::new_from_slice(&pepper).ok()?;
+    let mut mac = <hmac::Hmac<sha2::Sha256> as Mac>::new_from_slice(pepper).ok()?;
     mac.update(&stretched);
     let out = mac.finalize().into_bytes();
     let mut k = [0u8; 32];
@@ -165,7 +164,9 @@ fn derive_kek(pin: &str, salt: &[u8]) -> Option<[u8; 32]> {
 fn store_pin(s: &mut State, pin: &str, key: &[u8; 32]) -> bool {
     let mut salt = [0u8; 16];
     rand::thread_rng().fill_bytes(&mut salt);
-    let Some(kek) = derive_kek(pin, &salt) else { return false };
+    // Without the keyring nothing is stored: what was there stays.
+    let Ok(Some(pepper)) = keys::get(keys::LOCK_PEPPER, true) else { return false };
+    let Some(kek) = derive_kek(pin, &salt, &pepper) else { return false };
     s.pin_salt = keys::b64(&salt);
     s.pin_wrapped = keys::b64(&keys::seal(&kek, key));
     s.pin_length = pin.len();
@@ -229,6 +230,11 @@ pub enum PinResult {
     Ok,
     Wrong,
     LockedOut,
+    /// The keyring didn't answer, so the PIN wasn't checked (and the try isn't counted).
+    NoKeyring,
+    /// The keyring answered and no longer has the key that goes with the PIN, or lock.json was
+    /// deleted (see [reconcile]): no PIN can open the lock any more. Not a wrong PIN, and not counted.
+    KeyGone,
 }
 
 /// Checks `pin` (slow on purpose; call it off the main thread). Every try is counted before it's checked.
@@ -237,11 +243,16 @@ pub fn unlock_with_pin(pin: &str) -> PinResult {
         return PinResult::LockedOut;
     }
     let mut s = load();
+    let (Some(salt), Some(wrapped)) = (keys::unb64(&s.pin_salt), keys::unb64(&s.pin_wrapped).filter(|w| !w.is_empty())) else { return PinResult::KeyGone };
+    let pepper = match keys::get(keys::LOCK_PEPPER, false) {
+        Ok(Some(p)) => p,
+        Ok(None) => return PinResult::KeyGone,
+        Err(()) => return PinResult::NoKeyring,
+    };
     s.failed += 1;
     let fails = s.failed;
     store(&s);
-    let (Some(salt), Some(wrapped)) = (keys::unb64(&s.pin_salt), keys::unb64(&s.pin_wrapped)) else { return PinResult::Wrong };
-    let key = derive_kek(pin, &salt).and_then(|kek| keys::open(&kek, &wrapped));
+    let key = derive_kek(pin, &salt, &pepper).and_then(|kek| keys::open(&kek, &wrapped));
     let Some(key) = key.filter(|k| k.len() == 32) else {
         if fails >= MAX_TRIES {
             // 30 s, doubling for every further batch of wrong PINs, capped at 15 minutes.
@@ -307,7 +318,7 @@ pub fn lockout_remaining() -> i64 {
 pub fn enable_biometric(fingers: &str) -> bool {
     let Some(key) = VAULT_KEY.lock().ok().and_then(|k| *k) else { return false };
     keys::delete(keys::LOCK_BIOMETRIC);
-    let Some(bio) = keys::get(keys::LOCK_BIOMETRIC, true) else { return false };
+    let Ok(Some(bio)) = keys::get(keys::LOCK_BIOMETRIC, true) else { return false };
     let mut s = load();
     s.bio_wrapped = keys::b64(&keys::seal(&bio, &key));
     s.bio_fingers = fingers.to_string();
@@ -332,7 +343,7 @@ pub fn biometric_fingers() -> String {
 pub fn unlock_with_biometric() -> bool {
     let s = load();
     let Some(data) = keys::unb64(&s.bio_wrapped) else { return false };
-    let Some(bio) = keys::get(keys::LOCK_BIOMETRIC, false) else { return false };
+    let Ok(Some(bio)) = keys::get(keys::LOCK_BIOMETRIC, false) else { return false };
     let Some(key) = keys::open(&bio, &data).filter(|k| k.len() == 32) else { return false };
     let mut k = [0u8; 32];
     k.copy_from_slice(&key);
@@ -355,14 +366,19 @@ pub fn close() {
     }
 }
 
-/// Turns the lock off and forgets every key. Unseal what you need first.
-pub fn disable() {
+/// Turns the lock off and forgets every key. Unseal what you need first. False: the keyring
+/// didn't answer and the lock is still on.
+#[must_use]
+pub fn disable() -> bool {
+    if !guard::mark_clear(crate::app_id()) {
+        return false;
+    }
     close();
     keys::delete(keys::LOCK_BIOMETRIC);
     keys::delete(keys::LOCK_PEPPER);
     let _ = std::fs::remove_file(path());
-    guard::mark_clear(crate::app_id());
     MARKED.store(false, std::sync::atomic::Ordering::SeqCst);
+    true
 }
 
 pub fn is_sealed(v: &str) -> bool {

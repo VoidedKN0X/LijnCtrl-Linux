@@ -1,4 +1,9 @@
 {
+"Your saved stops can't be read now": "Vos arrêts enregistrés ne peuvent pas être lus pour le moment",
+"This phone's keyring isn't answering, and it keeps the keys to your saved stops and your API key. Nothing is lost: LijnCtrl goes on by itself when the keyring answers.": "Le trousseau de clés de ce téléphone ne répond pas, or il garde les clés de vos arrêts et de votre clé API. Rien n'est perdu : LijnCtrl reprend dès que le trousseau répond.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Ce que ce téléphone gardait pour vérifier votre code a disparu : aucun code ne peut plus être vérifié. Votre code n'est pas faux. « Code PIN oublié ? » permet de recommencer.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le code PIN n'a donc pas pu être vérifié. Réessayez.",
 "+{a0}": "+{a0}",
 "+{a0} min late": "+{a0} min de retard",
 "A GTFS Realtime key is saved.": "Une clé GTFS Realtime est enregistrée.",

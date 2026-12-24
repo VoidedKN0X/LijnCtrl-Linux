@@ -61,7 +61,13 @@ fn with_tt<T>(f: impl FnOnce(&mut Timetables) -> T) -> T {
         let p = tt_path();
         let small = std::fs::metadata(&p).map(|m| m.len() <= TT_MAX_FILE_BYTES).unwrap_or(false);
         let bytes = std::fs::read(&p).ok().filter(|b| small && sealed::is_sealed(b));
-        match bytes.and_then(|b| sealed::open(&b)).and_then(|b| serde_json::from_slice::<TimetableFile>(&b).ok()) {
+        let opened = bytes.map(|b| sealed::open(&b));
+        if matches!(opened, Some(Err(sealed::Fault::Silent))) {
+            // The keyring doesn't answer now: looked at again the next time.
+            t.loaded = false;
+            return f(t);
+        }
+        match opened.and_then(|b| b.ok()).and_then(|b| serde_json::from_slice::<TimetableFile>(&b).ok()) {
             Some(file) => {
                 let (now, today) = (time::now_ms(), time::today());
                 let saved = saved::get();
@@ -88,7 +94,7 @@ fn schedule_tt_save() {
     crate::rt::rt().spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(4)).await;
         let snapshot = with_tt(|t| {
-            if t.dirty_since != Some(now) {
+            if t.dirty_since != Some(now) || !t.loaded {
                 return None;
             }
             t.dirty_since = None;

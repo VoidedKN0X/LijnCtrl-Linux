@@ -69,24 +69,31 @@ fn write(w: Which, v: Option<String>) {
     store(&s);
 }
 
-fn decode(v: &str) -> Option<String> {
+/// Err: the keyring didn't answer. Ok(None): it can't be opened (any more).
+fn decode(v: &str) -> Result<Option<String>, ()> {
     if lock::is_sealed(v) {
-        return lock::open(v);
+        return Ok(lock::open(v));
     }
-    let p = keys::decrypt_secret(v.strip_prefix(KS_PREFIX).unwrap_or(v));
-    if p.is_empty() { None } else { Some(p) }
+    Ok(keys::decrypt_secret(v.strip_prefix(KS_PREFIX).unwrap_or(v))?.filter(|p| !p.is_empty()))
 }
 
-/// Reads the saved keys at start (the sealed ones wait for the first unlock).
-pub fn init() {
+/// Reads the saved keys at start (the sealed ones wait for the first unlock). False: the keyring
+/// didn't answer, so a saved one isn't known yet.
+pub fn init() -> bool {
     let s = load();
+    let mut all = true;
     for w in [Which::Api, Which::Gtfs] {
-        if let Some(v) = stored(&s, w) {
-            if !lock::is_sealed(&v) {
-                *slot(w).lock().unwrap() = decode(&v);
+        if let Some(v) = stored(&s, w).filter(|v| !lock::is_sealed(v)) {
+            if slot(w).lock().unwrap().is_some() {
+                continue;
+            }
+            match decode(&v) {
+                Ok(p) => *slot(w).lock().unwrap() = p,
+                Err(()) => all = false,
             }
         }
     }
+    all
 }
 
 /// A key is saved (it may be unreadable right now, while the app is locked).
@@ -160,7 +167,11 @@ pub fn seal_all() {
 pub fn unseal_all() -> anyhow::Result<()> {
     let s = load();
     for w in [Which::Api, Which::Gtfs] {
-        let plain = get(w).or_else(|| stored(&s, w).and_then(|v| decode(&v)));
+        let plain = match (get(w), stored(&s, w)) {
+            (Some(p), _) => Some(p),
+            (None, Some(v)) => decode(&v).map_err(|_| anyhow::anyhow!("{}", crate::i18n::t("Couldn't open the keyring to keep your API key safe.")))?,
+            (None, None) => None,
+        };
         if let Some(p) = plain {
             write(w, Some(format!("{KS_PREFIX}{}", keys::encrypt_secret(&p)?)));
             *slot(w).lock().unwrap() = Some(p);
@@ -182,7 +193,10 @@ pub fn on_unlocked() {
     let s = load();
     for w in [Which::Api, Which::Gtfs] {
         let Some(v) = stored(&s, w) else { continue };
-        let plain = decode(&v);
+        let Ok(plain) = decode(&v) else {
+            crate::data::start::again();
+            continue;
+        };
         if !lock::is_sealed(&v) && lock::enabled() {
             if let Some(p) = &plain {
                 if let Some(sealed) = lock::seal(p) {
