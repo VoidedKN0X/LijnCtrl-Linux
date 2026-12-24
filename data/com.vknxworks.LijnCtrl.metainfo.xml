@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.13" date="2026-12-24">
+      <description>
+        <p>New: Go home and Go to work as their own icons among your apps.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" now erases everything LijnCtrl keeps on this phone (API keys, Home and Work, saved stops and lines, recent routes, reminders, settings) and says exactly what goes, as on Android; cut off halfway, it finishes at the next start.</p>

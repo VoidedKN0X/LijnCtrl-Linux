@@ -4,6 +4,14 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-24)
+
+New: Go home and Go to work as their own icons among your apps.
+Fixed: when this phone's keyring is slow or doesn't answer, LijnCtrl waits for it and goes on by itself. It no longer asks for your API key again, and your saved stops stay.
+Fixed: a PIN that couldn't be checked no longer counts as a wrong one, and the app says so.
+Fixed: turning the app lock off only happens when your keys can be read without it.
+Fixed: the wait after wrong PINs goes on while the app is closed, and doesn't start again.
+
 ## v1.0.12 (2026-12-23)
 
 "Forgot PIN?" now erases everything LijnCtrl keeps on this phone (API keys, Home and Work, saved stops and lines, recent routes, reminders, settings) and says exactly what goes, as on Android; cut off halfway, it finishes at the next start.
