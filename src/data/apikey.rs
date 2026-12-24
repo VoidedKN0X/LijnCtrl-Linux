@@ -177,6 +177,9 @@ pub fn unseal_all() -> anyhow::Result<()> {
             *slot(w).lock().unwrap() = Some(p);
         }
     }
+    // Looked at on disk: locked meanwhile, or not written (disk full), the lock's key is still needed.
+    let s = load();
+    anyhow::ensure!([Which::Api, Which::Gtfs].iter().all(|w| !lock::is_sealed(&stored(&s, *w).unwrap_or_default())), "still sealed");
     Ok(())
 }
 

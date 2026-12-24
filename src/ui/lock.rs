@@ -490,17 +490,16 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         p.confirm.set_visible(false);
                         if req == Request::Disable {
                             // Secrets go back to keyring-only encryption, then every lock key is forgotten.
-                            match apikey::unseal_all() {
-                                Ok(()) => {
-                                    if !rt::run(async { tokio::task::spawn_blocking(lock::disable).await.unwrap_or(false) }).await {
-                                        wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
-                                        return;
-                                    }
-                                    win.pop();
-                                    done();
-                                }
-                                Err(e) => wrong(&crate::api::humanize(&e)),
+                            // (Off the main thread: a keyring that doesn't answer is waited for.)
+                            busy.set(true);
+                            let off = rt::run(async { tokio::task::spawn_blocking(|| apikey::unseal_all().is_ok() && lock::disable()).await.unwrap_or(false) }).await;
+                            busy.set(false);
+                            if !off {
+                                wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
+                                return;
                             }
+                            win.pop();
+                            done();
                         } else {
                             step.set(1);
                             p.set_message(&message(), false);
