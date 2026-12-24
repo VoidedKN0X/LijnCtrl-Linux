@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-24">
+      <description>
+        <p>Export and import your API keys (Settings), in a file that is always encrypted with a password you choose, so another device doesn't need them looked up again. The file and its password work between LijnCtrl for Android and LijnCtrl for Linux, also on the first page of a new install.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-24">
       <description>
         <p>New: Go home and Go to work as their own icons among your apps.</p>

@@ -4,6 +4,12 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-24)
+
+Export and import your API keys (Settings), in a file that is always encrypted with a password you choose, so another device doesn't need them looked up again. The file and its password work between LijnCtrl for Android and LijnCtrl for Linux, also on the first page of a new install.
+Fixed: the app lock now covers everything of LijnCtrl, open dialogs included. After unlocking, what was open and typed is still there.
+Fixed: opening a menu no longer counts as leaving the app, so it doesn't lock LijnCtrl.
+
 ## v1.0.13 (2026-12-24)
 
 New: Go home and Go to work as their own icons among your apps.
