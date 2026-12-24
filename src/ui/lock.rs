@@ -404,15 +404,18 @@ pub enum Request {
     Enable,
     Change,
     Disable,
+    /// The PIN once more, before the API keys are exported.
+    Confirm,
 }
 
 /// A PIN screen on top of the app: choose a PIN (twice), change it (current, then new twice) or
-/// confirm it to turn the lock off. `done` runs after success.
+/// confirm it to turn the lock off or to go on. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let (title, intro) = match req {
         Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in LijnCtrl.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
+        Request::Confirm => (t("Confirm with your PIN"), t("Enter your app PIN to export your API keys.").to_string()),
     };
     let p = pad(title);
     // 0 = current PIN, 1 = new PIN, 2 = repeat new PIN
@@ -423,7 +426,8 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let message: Rc<dyn Fn() -> String> = {
         let (step, intro) = (step.clone(), intro.clone());
         Rc::new(move || match step.get() {
-            0 => t("Enter your current PIN").into(),
+            0 if req == Request::Change => t("Enter your current PIN").into(),
+            0 => (*intro).clone(),
             1 => (*intro).clone(),
             _ => t("Enter the same PIN again").into(),
         })
@@ -477,6 +481,9 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
                                 return;
                             }
+                            win.pop();
+                            done();
+                        } else if req == Request::Confirm {
                             win.pop();
                             done();
                         } else {
@@ -535,7 +542,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                 p2.set_message(&msg(), false);
             }
             p2.confirm.set_visible(n >= lock::PIN_MIN);
-            p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req == Request::Disable) { t("Done") } else { t("Next") });
+            p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req != Request::Change) { t("Done") } else { t("Next") });
         });
     }
     {

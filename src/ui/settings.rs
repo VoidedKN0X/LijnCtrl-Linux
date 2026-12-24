@@ -173,9 +173,10 @@ fn fill(win: &Window, body: &gtk::Box) {
 }
 
 /// Export and import of saved stops and settings: a JSON file you pick. No API keys, no PIN, no
-/// security switches; an import shows what it will replace and asks first.
+/// security switches; an import shows what it will replace and asks first. The API keys have a file and
+/// pages of their own (keysfile.rs).
 fn export_group(win: &Window) -> Group {
-    let g = Group::new(Some(t("Export and import"))).with_footer(t("A file with your saved stops and lines, line filters, Home and Work, and settings (look, times, message language, Nearby distance, Transitous and recent routes on or off). Never your API keys, PIN or app lock and privacy switches, and not your recent routes."));
+    let g = Group::new(Some(t("Export and import"))).with_footer(t("A file with your saved stops and lines, line filters, Home and Work, and settings (look, times, message language, Nearby distance, Transitous and recent routes on or off). Never your PIN or app lock and privacy switches, and not your recent routes. Your API keys aren't in it either: they have a file of their own, always with a password."));
     let w = win.clone();
     g.add(&widgets::button_row(t("Export to a file"), Some(t("Saved stops, lines and settings")), Some("document-save-symbolic"), move || {
         let date = crate::time::today();
@@ -215,6 +216,14 @@ fn export_group(win: &Window) -> Group {
                 Ok(e) => confirm_import(&w2, e),
             }
         });
+    }));
+    // A file of their own, always with a password.
+    let w = win.clone();
+    g.add(&widgets::nav_row(t("Export API keys"), Some(t("In a file with a password, for your other devices")), Some("dialog-password-symbolic"), move || crate::ui::keysfile::open_export(&w)));
+    let w = win.clone();
+    g.add(&widgets::nav_row(t("Import API keys"), Some(t("From a file you exported on another device")), Some("dialog-password-symbolic"), move || {
+        let w2 = w.clone();
+        crate::ui::keysfile::open_import(&w, false, move |_| w2.pop());
     }));
     g
 }

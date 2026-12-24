@@ -14,5 +14,6 @@
  "Remove from home screen": "Retirer de l’écran d’accueil",
  "Removed from the home screen": "Retiré de l’écran d’accueil",
  "Route home from here": "Itinéraire vers le domicile depuis ici",
- "Route to work from here": "Itinéraire vers le travail depuis ici"
+ "Route to work from here": "Itinéraire vers le travail depuis ici",
+ "Not all your saved API keys can be opened right now: this phone's keyring doesn't give the key to them. Nothing was exported. Try again in a moment; if this keeps happening, restart the phone.": "Vos clés API enregistrées ne peuvent pas toutes être ouvertes pour l'instant : le trousseau de clés de ce téléphone ne donne pas ce qu'il faut. Rien n'a été exporté. Réessayez dans un instant. Si cela se reproduit, redémarrez le téléphone."
 }

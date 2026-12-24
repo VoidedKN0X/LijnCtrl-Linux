@@ -62,7 +62,8 @@ GeoClue, only when you ask.
 
 **Export and import** your saved stops and lines, line filters, Home and Work and settings to a file,
 in the Android app's format (never your API keys, PIN or app lock); an import shows what it replaces
-and asks first. **Minutes to go or clock times**, always in Belgian time. A tablet layout, and English,
+and asks first. **Your API keys on more than one device**: in a file of their own, always encrypted with a
+password you choose, also from and to the Android app and on the first page of a new install. **Minutes to go or clock times**, always in Belgian time. A tablet layout, and English,
 Dutch, French and German.
 
 **Ctrl Tonal look**, as in LijnCtrl 0.30 for Android: every screen built from deep tones of one colour

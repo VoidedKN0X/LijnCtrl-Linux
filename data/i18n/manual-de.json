@@ -14,5 +14,6 @@
  "Remove from home screen": "Vom Startbildschirm entfernen",
  "Removed from the home screen": "Vom Startbildschirm entfernt",
  "Route home from here": "Route nach Hause von hier",
- "Route to work from here": "Route zur Arbeit von hier"
+ "Route to work from here": "Route zur Arbeit von hier",
+ "Not all your saved API keys can be opened right now: this phone's keyring doesn't give the key to them. Nothing was exported. Try again in a moment; if this keeps happening, restart the phone.": "Im Moment lassen sich nicht alle gespeicherten API-Schlüssel öffnen: Der Schlüsselbund dieses Smartphones gibt sie nicht frei. Es wurde nichts exportiert. Versuche es gleich noch einmal. Passiert das immer wieder, starte das Smartphone neu."
 }

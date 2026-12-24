@@ -1,0 +1,13 @@
+{
+    "app": "LijnCtrl-keys",
+    "format": 1,
+    "kdf": {
+        "name": "PBKDF2-HMAC-SHA256",
+        "iterations": 600000,
+        "salt": "6eDh0MHSqiPqKQiQRGfSjw=="
+    },
+    "cipher": "AES-256-GCM",
+    "nonce": "JZdbAO5UNTlhdBt8",
+    "data": "/4FlC54gvWN4AbXxs9lUrESYR7OIQh1+V7lQ7ztCKkcyr36nphLi+NkX0UEkUvmfsIO89Rifye7+FtartKu4dwUHOTZ0sx6f/DJtnsM6TKTAmV50aV/yBvhDkVZlZt3xqi11xWQ7Kxbxxg==",
+    "check": "7Gyv4pcG1Ei1ggBxmDTxxjs6pQcgkj9EsMnHIzI8SRo="
+}

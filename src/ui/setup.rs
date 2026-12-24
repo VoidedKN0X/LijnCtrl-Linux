@@ -4,6 +4,7 @@
 //! both De Lijn APIs before it's saved. The GTFS Realtime key (GtfsKeyScreen.kt). And the screen for a
 //! saved file that can't be opened (AppRoot.kt UnreadableSaved).
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -62,6 +63,13 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     intro.set_margin_top(8);
     intro.set_margin_bottom(24);
     col.append(&intro);
+    // Whether to use Transitous, once that switch was touched.
+    let transitous_chosen: Rc<Cell<Option<bool>>> = Rc::default();
+    if first_run {
+        let c = crate::ui::keysfile::first_start_card(win, transitous_chosen.clone());
+        c.set_margin_bottom(16);
+        col.append(&c);
+    }
     let steps = gtk::Box::new(gtk::Orientation::Vertical, 12);
     steps.set_margin_start(20);
     steps.set_margin_end(20);
@@ -85,6 +93,7 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     note.set_margin_top(6);
     col.append(&note);
     let use_transitous = gtk::Switch::builder().active(true).valign(gtk::Align::Center).build();
+    use_transitous.connect_active_notify(move |s| transitous_chosen.set(Some(s.is_active())));
     let gtfs_entry = key_entry(t("GTFS Realtime key (optional)"));
     let gtfs_note = widgets::text("", &["error-text", "caption"]);
     gtfs_note.set_visible(false);

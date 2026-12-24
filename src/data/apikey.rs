@@ -8,6 +8,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
+use crate::data::keysfile::ApiKeys;
 use crate::data::{keys, lock, prefs};
 
 const KS_PREFIX: &str = "ks1:";
@@ -126,6 +127,47 @@ pub fn set(w: Which, key: &str) -> anyhow::Result<()> {
     write(w, Some(v));
     *slot(w).lock().unwrap() = Some(k);
     Ok(())
+}
+
+/// The saved keys for a file (keysfile.rs). None when there are none, or when one of them can't be
+/// opened right now: a file with only a part of them would look complete.
+pub fn to_export() -> Option<ApiKeys> {
+    if [Which::Api, Which::Gtfs].iter().any(|w| has(*w) && get(*w).is_none()) {
+        return None;
+    }
+    let keys = ApiKeys { api_key: get(Which::Api), gtfs_key: get(Which::Gtfs) };
+    (!keys.is_empty()).then_some(keys)
+}
+
+/// Saves the keys from a file in one write; one that isn't in it stays as it is. False: nothing
+/// changed. Asks the keyring, so off the main thread.
+pub fn set_all(keys: ApiKeys) -> bool {
+    let new = [(Which::Api, keys.api_key), (Which::Gtfs, keys.gtfs_key)];
+    let mut ready = vec![];
+    for (w, key) in new.into_iter().filter_map(|(w, k)| Some((w, k?))) {
+        // With the lock on, only sealed with the PIN: not when the app was locked meanwhile.
+        let sealed = if lock::enabled() { lock::seal(&key) } else { keys::encrypt_secret(&key).ok().map(|s| format!("{KS_PREFIX}{s}")) };
+        let Some(sealed) = sealed else { return false };
+        ready.push((w, key, sealed));
+    }
+    let mut s = load();
+    for (w, _, sealed) in &ready {
+        match w {
+            Which::Api => s.api_key = Some(sealed.clone()),
+            Which::Gtfs => s.gtfs_key = Some(sealed.clone()),
+        }
+    }
+    if ready.is_empty() || !serde_json::to_vec_pretty(&s).is_ok_and(|j| prefs::write_private(&path(), &j)) {
+        return false;
+    }
+    for (w, key, _) in ready {
+        *slot(w).lock().unwrap() = Some(key);
+    }
+    // Locked while this was being saved: the readable keys don't stay in memory.
+    if lock::enabled_and_locked() {
+        on_locked();
+    }
+    true
 }
 
 pub fn clear(w: Which) {

@@ -4,6 +4,7 @@ pub mod apikey;
 pub mod backup;
 pub mod guard;
 pub mod keys;
+pub mod keysfile;
 pub mod lines;
 pub mod lock;
 pub mod prefs;

@@ -17,6 +17,7 @@ pub mod trip;
 pub mod widgets;
 pub mod window;
 pub mod you;
+pub mod keysfile;
 pub mod leave;
 
 use crate::api::delijn::{LineKey, StopKey};

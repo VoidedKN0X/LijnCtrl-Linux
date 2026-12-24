@@ -19,5 +19,6 @@
  "Remove from home screen": "Verwijderen van startscherm",
  "Removed from the home screen": "Van het startscherm gehaald",
  "Route home from here": "Route naar huis vanaf hier",
- "Route to work from here": "Route naar het werk vanaf hier"
+ "Route to work from here": "Route naar het werk vanaf hier",
+ "Not all your saved API keys can be opened right now: this phone's keyring doesn't give the key to them. Nothing was exported. Try again in a moment; if this keeps happening, restart the phone.": "Niet al je bewaarde API-sleutels kunnen nu geopend worden: de sleutelbos van deze telefoon geeft de sleutel ervan niet. Er is niets geëxporteerd. Probeer het zo meteen opnieuw. Blijft dit gebeuren, start de telefoon dan opnieuw op."
 }
