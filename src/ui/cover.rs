@@ -183,7 +183,12 @@ pub fn hide(win: &adw::ApplicationWindow) {
         }
     }
     if let Some(f) = c.focus.upgrade().filter(|f| f.is_mapped()) {
-        f.grab_focus();
+        // (A text field would select all its text, and the next key would erase it.)
+        if let Some(x) = f.downcast_ref::<gtk::Text>() {
+            x.grab_focus_without_selecting();
+        } else {
+            f.grab_focus();
+        }
     }
     c.focus.set(gtk::Widget::NONE);
 }
