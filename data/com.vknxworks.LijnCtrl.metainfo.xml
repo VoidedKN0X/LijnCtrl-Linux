@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-25">
+      <description>
+        <p>A damaged file on this phone (settings, saved stops or API key) no longer makes LijnCtrl start over without a word: what can still be read stays, the damaged file is kept as a copy, and you are told once. Changing or removing your API key says so when it couldn't be saved, and then the old key stays. Trip guidance sends its notification again only when the text changes. Your position on the map is only followed while LijnCtrl is in front of you and unlocked; trip guidance and alerts keep running. What you were typing stays when the app locks. Security: when the app lock's own file is damaged or gone, LijnCtrl stays locked with your PIN, or waits for the phone's keyring. While the app is locked, open menus and windows are hidden too.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-24">
       <description>
         <p>Export and import your API keys (Settings), in a file that is always encrypted with a password you choose, so another device doesn't need them looked up again. The file and its password work between LijnCtrl for Android and LijnCtrl for Linux, also on the first page of a new install.</p>

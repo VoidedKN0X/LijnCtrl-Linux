@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-25)
+
+A damaged file on this phone (settings, saved stops or API key) no longer makes LijnCtrl start over without a word: what can still be read stays, the damaged file is kept as a copy, and you are told once. Changing or removing your API key says so when it couldn't be saved, and then the old key stays. Trip guidance sends its notification again only when the text changes. Your position on the map is only followed while LijnCtrl is in front of you and unlocked; trip guidance and alerts keep running. What you were typing stays when the app locks. **Security:** when the app lock's own file is damaged or gone, LijnCtrl stays locked with your PIN, or waits for the phone's keyring. While the app is locked, open menus and windows are hidden too.
+
 ## v1.0.14 (2026-12-24)
 
 Export and import your API keys (Settings), in a file that is always encrypted with a password you choose, so another device doesn't need them looked up again. The file and its password work between LijnCtrl for Android and LijnCtrl for Linux, also on the first page of a new install.
