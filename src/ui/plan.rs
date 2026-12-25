@@ -286,6 +286,7 @@ fn quick_place(win: &Window, slot: saved::Slot) -> gtk::Box {
     let hold = gtk::GestureLongPress::new();
     let p2 = pop.clone();
     hold.connect_pressed(move |g, _, _| {
+        crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
         g.set_state(gtk::EventSequenceState::Claimed);
         p2.popup();
     });

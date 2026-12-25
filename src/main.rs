@@ -28,6 +28,7 @@ macro_rules! unhook {
 mod alerts;
 mod api;
 mod data;
+mod haptic;
 mod i18n;
 // (Shared: each app uses the part it needs.)
 #[allow(dead_code)]

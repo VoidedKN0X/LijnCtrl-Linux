@@ -79,7 +79,7 @@ fn days_row(win: &Window, to_work: bool, days: &[u32]) -> gtk::ListBoxRow {
         b.update_property(&[gtk::accessible::Property::Label(name)]);
         let (w, none) = (win.clone(), none.clone());
         b.connect_toggled(move |b| {
-            widgets::haptic(if b.is_active() { "button-pressed" } else { "button-released" });
+            widgets::haptic(if b.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
             let r = change(&w, to_work, |r| {
                 r.days.retain(|d| *d != day);
                 if b.is_active() {

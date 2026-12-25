@@ -131,7 +131,7 @@ fn fill(win: &Window, body: &gtk::Box) {
         let w = win.clone();
         let fp2 = fp.clone();
         fp.connect_active_notify(move |r| {
-            widgets::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+            widgets::haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
             if r.is_active() == lock::biometric_enabled() {
                 return;
             }
