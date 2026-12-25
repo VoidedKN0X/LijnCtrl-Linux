@@ -380,45 +380,78 @@ impl RouteMap {
             let watch: Rc<RefCell<Option<location::Watch>>> = Rc::new(RefCell::new(None));
             let me_marker: Rc<RefCell<Option<Marker>>> = Rc::new(RefCell::new(None));
             let fab = gtk::Button::builder().icon_name("find-location-symbolic").tooltip_text(t("Follow my location")).css_classes(["map-fab"]).halign(gtk::Align::End).valign(gtk::Align::End).margin_end(12).margin_bottom(12).build();
-            let (map2, following2, watch2, mm) = (map.clone(), following.clone(), watch.clone(), me_marker.clone());
-            fab.connect_clicked(move |b| {
-                if following2.get() {
-                    following2.set(false);
-                    b.remove_css_class("on");
-                    return;
-                }
-                following2.set(true);
-                b.add_css_class("on");
-                if watch2.borrow().is_some() {
-                    return;
-                }
-                let (map3, following3, watch3, mm2, b2) = (map2.clone(), following2.clone(), watch2.clone(), mm.clone(), b.clone());
-                rt::spawn_local(async move {
-                    let (map4, f4, mm3, b3) = (map3.clone(), following3.clone(), mm2.clone(), b2.clone());
-                    let w = location::watch(true, move |fx| match fx {
-                        Fix::At(a, c) => {
-                            let existing = mm3.borrow().is_some();
-                            if existing {
-                                if let Some(m) = mm3.borrow().as_ref() {
-                                    MapView::move_marker(m, a, c);
+            // The position is followed only while the map is in front of you: not behind the app lock, another
+            // app or another page. `wanted`: it was on, and goes on again when the map is back.
+            let wanted = Rc::new(Cell::new(false));
+            let front = Rc::new(Cell::new(false));
+            let run: Rc<dyn Fn()> = {
+                let (map2, following2, watch2, mm, b, wanted, front) = (map.clone(), following.clone(), watch.clone(), me_marker.clone(), fab.downgrade(), wanted.clone(), front.clone());
+                let starting = Rc::new(Cell::new(false));
+                Rc::new(move || {
+                    if !(wanted.get() && front.get()) {
+                        watch2.replace(None);
+                        return;
+                    }
+                    if watch2.borrow().is_some() || starting.replace(true) {
+                        return;
+                    }
+                    let (map3, following3, watch3, mm2, b2) = (map2.clone(), following2.clone(), watch2.clone(), mm.clone(), b.clone());
+                    let (wanted, front, starting) = (wanted.clone(), front.clone(), starting.clone());
+                    rt::spawn_local(async move {
+                        let (map4, f4, mm3, want2) = (map3.clone(), following3.clone(), mm2.clone(), wanted.clone());
+                        let w = location::watch(true, move |fx| match fx {
+                            Fix::At(a, c) => {
+                                let existing = mm3.borrow().is_some();
+                                if existing {
+                                    if let Some(m) = mm3.borrow().as_ref() {
+                                        MapView::move_marker(m, a, c);
+                                    }
+                                } else {
+                                    mm3.replace(Some(map4.marker(a, c, &map::dot("me-dot", None, None), true)));
                                 }
-                            } else {
-                                mm3.replace(Some(map4.marker(a, c, &map::dot("me-dot", None, None), true)));
+                                if f4.get() {
+                                    let z = map4.zoom().max(17.0);
+                                    map4.go_to(a, c, z);
+                                }
                             }
-                            if f4.get() {
-                                let z = map4.zoom().max(17.0);
-                                map4.go_to(a, c, z);
+                            _ => {
+                                f4.set(false);
+                                want2.set(false);
+                                if let Some(b) = b2.upgrade() {
+                                    b.remove_css_class("on");
+                                }
                             }
+                        })
+                        .await;
+                        starting.set(false);
+                        // (Left before the location service had answered: off again.)
+                        if wanted.get() && front.get() {
+                            watch3.replace(w);
                         }
-                        _ => {
-                            f4.set(false);
-                            b3.remove_css_class("on");
-                        }
-                    })
-                    .await;
-                    watch3.replace(w);
+                    });
+                })
+            };
+            {
+                let (following, wanted, run) = (following.clone(), wanted.clone(), run.clone());
+                fab.connect_clicked(move |b| {
+                    let on = !following.get();
+                    following.set(on);
+                    wanted.set(on);
+                    if on {
+                        b.add_css_class("on");
+                    } else {
+                        b.remove_css_class("on");
+                    }
+                    run();
                 });
-            });
+            }
+            {
+                let (front, run) = (front.clone(), run.clone());
+                crate::ui::in_front::watch(&map.overlay, move |on| {
+                    front.set(on);
+                    run();
+                });
+            }
             widget.add_overlay(&fab);
             // Moving the map yourself stops following.
             let drag = gtk::GestureDrag::new();
@@ -433,6 +466,7 @@ impl RouteMap {
             map.overlay.add_controller(drag);
             // The location client stops with the map.
             widget.connect_destroy(move |_| {
+                wanted.set(false);
                 watch.replace(None);
             });
         }

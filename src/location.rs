@@ -60,18 +60,23 @@ async fn read_location(conn: &gio::DBusConnection, path: &str) -> Option<(f64, f
 
 /// A running GeoClue client; stops when dropped.
 pub struct Watch {
-    conn: gio::DBusConnection,
+    /// None in a test with a made-up position.
+    conn: Option<gio::DBusConnection>,
     client: String,
     sub: Option<gio::SignalSubscriptionId>,
 }
 
 impl Drop for Watch {
     fn drop(&mut self) {
+        let Some(conn) = self.conn.take() else {
+            eprintln!("TEST location: off");
+            return;
+        };
         if let Some(s) = self.sub.take() {
             #[allow(deprecated)]
-            self.conn.signal_unsubscribe(s);
+            conn.signal_unsubscribe(s);
         }
-        let (conn, client) = (self.conn.clone(), self.client.clone());
+        let client = self.client.clone();
         glib::MainContext::default().spawn_local(async move {
             let _ = call(&conn, &client, "org.freedesktop.GeoClue2.Client", "Stop", None).await;
         });
@@ -82,7 +87,8 @@ impl Drop for Watch {
 pub async fn watch(accuracy_exact: bool, on: impl Fn(Fix) + 'static) -> Option<Watch> {
     if let Some((a, b)) = fake() {
         on(Fix::At(a, b));
-        return None;
+        eprintln!("TEST location: on");
+        return Some(Watch { conn: None, client: String::new(), sub: None });
     }
     if is_off() {
         on(Fix::Off);
@@ -117,7 +123,7 @@ pub async fn watch(accuracy_exact: bool, on: impl Fn(Fix) + 'static) -> Option<W
             let _ = tx.try_send(new.as_str().to_string());
         }
     });
-    let w = Watch { conn: conn.clone(), client: client.clone(), sub: Some(sub) };
+    let w = Watch { conn: Some(conn.clone()), client: client.clone(), sub: Some(sub) };
     if call(&conn, &client, "org.freedesktop.GeoClue2.Client", "Start", None).await.is_err() {
         on(Fix::Off);
         return None;
