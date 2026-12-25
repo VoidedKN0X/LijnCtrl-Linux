@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-25)
+
+an alert that couldn't be saved (a full phone) is told; until now the app said "Alert set", and no notification came. Nothing is exported while your saved stops can't be opened: that file would have been one without them. Importing a file without stops and lines first says that it removes the ones you have. When the next moment to look at an alert can't be saved, it is remembered while LijnCtrl runs, so it doesn't look, and ask De Lijn, again and again. Seen on a phone: the message when an alert can't be set. Only checked in the code: the one when it can't be cancelled, the export, the import and the waiting after a failed save.
+
 ## v1.0.16 (2026-12-25)
 
 Saved stops, lines and routes that are still an ordinary file, because this phone's keyring didn't answer when they were first saved, are encrypted as soon as it does, instead of at the next change or start (going by the code; at the next start it was seen). The list of lines, which can be fetched again, is only kept encrypted. "Start empty" goes on only when the saved stops that couldn't be read are really set aside; before, a failure there wasn't told, going by the code. The keys of the PIN page stay in place while its text changes; at large text, taps could miss. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Fingerprint not tried.
