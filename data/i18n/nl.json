@@ -1,4 +1,8 @@
 {
+"There are no saved stops or lines in this file. Importing it removes the ones you have.": "Er zitten geen opgeslagen haltes of lijnen in dit bestand. Als je het importeert, verdwijnen die van jou.",
+"The alert is off, but that couldn't be saved. Is this phone's storage full?": "De melding staat uit, maar dat kon niet opgeslagen worden. Is de opslag van deze telefoon vol?",
+"The alert wasn't set: it couldn't be saved. Is this phone's storage full?": "De melding is niet ingesteld: ze kon niet opgeslagen worden. Is de opslag van deze telefoon vol?",
+"Nothing was exported: your saved stops can't be opened right now.": "Er is niets geëxporteerd: je opgeslagen haltes kunnen nu niet geopend worden.",
 "This couldn't be set aside, so nothing has changed. Is this phone's storage full?": "Dit kon niet apart gezet worden, dus er is niets veranderd. Is de opslag van deze telefoon vol?",
 "Your saved stops can't be read now": "Je bewaarde haltes kunnen nu niet worden gelezen",
 "This phone's keyring isn't answering, and it keeps the keys to your saved stops and your API key. Nothing is lost: LijnCtrl goes on by itself when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutels van je haltes en je API-sleutel. Er is niets verloren: LijnCtrl gaat vanzelf verder als de sleutelbos antwoordt.",

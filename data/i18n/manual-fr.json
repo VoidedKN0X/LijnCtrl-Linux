@@ -1,4 +1,8 @@
 {
+"There are no saved stops or lines in this file. Importing it removes the ones you have.": "Ce fichier ne contient aucun arrêt ni aucune ligne enregistrés. L'importer supprime les vôtres.",
+"The alert is off, but that couldn't be saved. Is this phone's storage full?": "L'alerte est désactivée, mais cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"The alert wasn't set: it couldn't be saved. Is this phone's storage full?": "L'alerte n'a pas été réglée : elle n'a pas pu être enregistrée. Le stockage de ce téléphone est-il plein ?",
+"Nothing was exported: your saved stops can't be opened right now.": "Rien n'a été exporté : vos arrêts enregistrés ne peuvent pas être ouverts pour le moment.",
 "This couldn't be set aside, so nothing has changed. Is this phone's storage full?": "Cela n'a pas pu être mis de côté, donc rien n'a changé. Le stockage de ce téléphone est-il plein ?",
  "Couldn't open the keyring to keep your API key safe.": "Impossible d'ouvrir le trousseau pour protéger votre clé API.",
  "LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept.": "LijnCtrl lit votre position une fois, seulement quand vous le demandez, avec le service de localisation de votre téléphone. Elle n'est envoyée qu'à De Lijn pour trouver les arrêts autour de vous, et n'est jamais conservée.",

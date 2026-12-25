@@ -429,10 +429,8 @@ fn ask_alert(win: &Window, stop_name: &str, mine: Option<TripStop>, req: Rc<dyn 
         let (w, req, d2, render) = (win.clone(), req.clone(), d.clone(), render.clone());
         cancel.connect_clicked(move |_| {
             d2.close();
-            if let Some(r) = req(0) {
-                alerts::cancel_alert(&r);
-            }
-            w.toast(t("Alert cancelled"));
+            let saved = req(0).is_none_or(|r| alerts::cancel_alert(&r));
+            w.toast(if saved { t("Alert cancelled") } else { t("The alert is off, but that couldn't be saved. Is this phone's storage full?") });
             render();
         });
         b.append(&cancel);
@@ -446,7 +444,11 @@ fn ask_alert(win: &Window, stop_name: &str, mine: Option<TripStop>, req: Rc<dyn 
         btn.connect_clicked(move |_| {
             d2.close();
             let (Some(r), Some(at)) = (req(m), mine.as_ref().and_then(|x| x.time())) else { return };
-            alerts::set_alert(r, at, mine.as_ref().is_some_and(|x| x.predicted.is_some()));
+            if !alerts::set_alert(r, at, mine.as_ref().is_some_and(|x| x.predicted.is_some())) {
+                w.toast(t("The alert wasn't set: it couldn't be saved. Is this phone's storage full?"));
+                render();
+                return;
+            }
             w.toast(&f("Alert set for {a0}, {a1} minutes before the bus leaves.", &[("a0", &time::clock(timing::alert_time(at, m))), ("a1", &m)]));
             render();
         });

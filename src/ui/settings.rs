@@ -186,6 +186,11 @@ fn export_group(win: &Window) -> Group {
         fd.save(Some(w.widget()), gtk::gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
             let Some(path) = file.path() else { return };
+            // A file without them would look like a whole one, and importing it replaces them.
+            if saved::state() != saved::State::Ready {
+                w2.toast(t("Nothing was exported: your saved stops can't be opened right now."));
+                return;
+            }
             let now = crate::time::now();
             let l = crate::time::local(now);
             let off = crate::time::brussels_offset(now) / 3600;
@@ -241,8 +246,11 @@ fn confirm_import(win: &Window, e: backup::SettingsExport) {
         "Made on {a0}.\n\nSaved stops: {a1} (replaces your {a2})\nSaved lines: {a3} (replaces your {a4})\nHome and Work: {a5}\nTransitous: {a6}\n\nYour line filters and settings are replaced too. Your keys, PIN, app lock and privacy switches stay as they are.",
         &[("a0", &e.created.as_deref().map(|c| c.chars().take(10).collect::<String>()).unwrap_or_else(|| "?".into())), ("a1", &e.stops.len()), ("a2", &current.stops.len()), ("a3", &e.lines.len()), ("a4", &current.lines.len()), ("a5", &places), ("a6", &tr)],
     );
+    // Nothing in the file, something here: that's said first, and the button says so by its colour.
+    let empties = e.stops.is_empty() && e.lines.is_empty() && !(current.stops.is_empty() && current.lines.is_empty());
+    let body = if empties { format!("{}\n\n{body}", t("There are no saved stops or lines in this file. Importing it removes the ones you have.")) } else { body };
     let w = win.clone();
-    widgets::confirm(win, t("Import this file?"), Some(&body), t("Import"), false, move || {
+    widgets::confirm(win, t("Import this file?"), Some(&body), t("Import"), empties, move || {
         if saved::state() != saved::State::Ready {
             w.toast(t("Couldn't import: your saved stops can't be changed right now"));
             return;

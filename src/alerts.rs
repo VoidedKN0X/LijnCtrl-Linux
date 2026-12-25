@@ -221,59 +221,79 @@ fn alerts_path() -> std::path::PathBuf {
     prefs::dir().join("bus_alerts.json")
 }
 
+/// Alerts that are over but couldn't be taken out of the file (a full phone): they don't notify again.
+static OVER: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+
 pub fn all_alerts() -> Vec<BusAlert> {
-    crate::intact::load(&alerts_path())
+    let over = OVER.lock().unwrap().clone();
+    crate::intact::load::<Vec<BusAlert>>(&alerts_path()).into_iter().filter(|a| !over.contains(&a.request.id())).collect()
 }
 
-fn save_alerts(list: &[BusAlert]) {
+/// False: the file is as it was.
+fn save_alerts(list: &[BusAlert]) -> bool {
     if list.is_empty() {
-        let _ = std::fs::remove_file(alerts_path());
+        let gone = std::fs::remove_file(alerts_path()).is_ok() || !alerts_path().exists();
         if !guide_running() {
             apikey::forget_copies();
         }
-    } else if let Ok(j) = serde_json::to_vec_pretty(list) {
-        prefs::write_private(&alerts_path(), &j);
+        gone
+    } else {
+        serde_json::to_vec_pretty(list).is_ok_and(|j| prefs::write_private(&alerts_path(), &j))
     }
 }
 
-fn put_alert(a: BusAlert) {
-    let mut l = all_alerts();
-    l.retain(|x| x.request.id() != a.request.id());
-    l.push(a);
-    save_alerts(&l);
-}
-
-fn remove_alert(id: &str) {
+fn put_alert(a: BusAlert) -> bool {
+    let id = a.request.id();
     let mut l = all_alerts();
     l.retain(|x| x.request.id() != id);
-    save_alerts(&l);
+    l.push(a);
+    let saved = save_alerts(&l);
+    if saved {
+        OVER.lock().unwrap().remove(&id);
+    }
+    saved
+}
+
+fn remove_alert(id: &str) -> bool {
+    let mut l = all_alerts();
+    l.retain(|x| x.request.id() != id);
+    let saved = save_alerts(&l);
+    if !saved {
+        OVER.lock().unwrap().insert(id.into());
+    }
+    saved
 }
 
 pub fn find_alert(req: &BusAlertRequest) -> Option<BusAlert> {
     all_alerts().into_iter().find(|a| a.request.id() == req.id())
 }
 
-/// Sets (or replaces) the alert for `req`, with the departure's current time.
-pub fn set_alert(req: BusAlertRequest, departure: i64, live: bool) {
+/// Sets (or replaces) the alert for `req`, with the departure's current time. False: it couldn't be saved, so
+/// there is no (new) alert.
+pub fn set_alert(req: BusAlertRequest, departure: i64, live: bool) -> bool {
     apikey::keep_copies();
     let alert = BusAlert { request: req, departure_sec: departure, live, misses: 0, next_check: 0 };
     let step = timing::next(time::now(), alert.request.minutes_before, departure, false);
-    apply_step(alert, step);
+    let saved = apply_step(alert, step);
     changed();
+    saved
 }
 
-pub fn cancel_alert(req: &BusAlertRequest) {
-    remove_alert(&req.id());
+/// False: it's off now, but comes back when LijnCtrl starts again.
+pub fn cancel_alert(req: &BusAlertRequest) -> bool {
+    let saved = remove_alert(&req.id());
     changed();
+    saved
 }
 
-fn apply_step(alert: BusAlert, step: Step) {
+/// False: the alert should wait, but that couldn't be saved.
+fn apply_step(alert: BusAlert, step: Step) -> bool {
     let req = alert.request.clone();
     let id = req.id();
     let nid = format!("bus:{id}");
     let title = f("{a0} to {a1}", &[("a0", &req.line_label), ("a1", &if req.destination.trim().is_empty() { req.direction.clone() } else { req.destination.clone() })]);
     match step {
-        Step::CheckAt(at) => put_alert(BusAlert { next_check: at, ..alert }),
+        Step::CheckAt(at) => return put_alert(BusAlert { next_check: at, ..alert }),
         Step::Notify(minutes) => {
             remove_alert(&id);
             let text = if minutes <= 0 {
@@ -298,6 +318,7 @@ fn apply_step(alert: BusAlert, step: Step) {
             notify(&nid, &title, &f("Couldn't find {a0} at {a1} any more, so the alert stopped.", &[("a0", &req.line_label), ("a1", &req.stop_name)]), gio::NotificationPriority::Low, "", false);
         }
     }
+    true
 }
 
 /// One look at an alert that's due: refresh its departure and decide.
