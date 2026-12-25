@@ -368,8 +368,11 @@ pub fn unreadable_page(win: &Window) -> adw::NavigationPage {
     empty.connect_clicked(move |_| {
         let w2 = w.clone();
         widgets::confirm(&w, t("Start with nothing saved?"), Some(t("Only do this if trying again doesn't help. The saved stops, lines and routes that can't be opened are kept aside on this phone, not deleted, but LijnCtrl won't show them. Your API key and settings are not affected.")), t("Start empty"), true, move || {
-            saved::start_empty();
-            w2.show_root();
+            if saved::start_empty() {
+                w2.show_root();
+            } else {
+                w2.toast(t("This couldn't be set aside, so nothing has changed. Is this phone's storage full?"));
+            }
         });
     });
     b.append(&empty);

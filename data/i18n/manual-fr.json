@@ -1,4 +1,5 @@
 {
+"This couldn't be set aside, so nothing has changed. Is this phone's storage full?": "Cela n'a pas pu être mis de côté, donc rien n'a changé. Le stockage de ce téléphone est-il plein ?",
  "Couldn't open the keyring to keep your API key safe.": "Impossible d'ouvrir le trousseau pour protéger votre clé API.",
  "LijnCtrl reads your location once, only when you ask, using your phone's own location service. It's only sent to De Lijn to find the stops around you, and never kept.": "LijnCtrl lit votre position une fois, seulement quand vous le demandez, avec le service de localisation de votre téléphone. Elle n'est envoyée qu'à De Lijn pour trouver les arrêts autour de vous, et n'est jamais conservée.",
  "Only strong biometrics such as your fingerprint, checked by fprintd. The PIN is still needed after a restart and every 72 hours.": "Uniquement la biométrie forte, comme votre empreinte, vérifiée par fprintd. Le code PIN reste demandé après un redémarrage et toutes les 72 heures.",

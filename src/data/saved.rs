@@ -205,12 +205,52 @@ pub fn state() -> State {
     *STATE.lock().unwrap()
 }
 
-/// "Start empty": the unreadable file is kept aside, not deleted.
-pub fn start_empty() {
-    let p = path();
-    let _ = std::fs::rename(&p, p.with_extension(format!("unreadable-{}", crate::time::now())));
+/// "Start empty": the unreadable file is kept aside, not deleted. False: that didn't work, and nothing has changed.
+pub fn start_empty() -> bool {
+    if !set_aside(&path()) {
+        return false;
+    }
     *DATA.lock().unwrap() = Some(SavedData::default());
     *STATE.lock().unwrap() = State::Ready;
+    true
+}
+
+/// Nothing is at [p] any more: what was there is kept as "<name>.unreadable-<time>". (Not to be seen is not gone.)
+fn set_aside(p: &std::path::Path) -> bool {
+    let gone = |p: &std::path::Path| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    let mut n = crate::time::now();
+    let aside = loop {
+        let a = p.with_extension(format!("unreadable-{n}"));
+        if a.symlink_metadata().is_err() {
+            break a;
+        }
+        n += 1;
+    };
+    gone(p) || (std::fs::rename(p, aside).is_ok() && gone(p))
+}
+
+#[cfg(test)]
+#[test]
+fn what_cant_be_set_aside_isnt_taken_for_gone() {
+    use std::os::unix::fs::PermissionsExt;
+    unsafe extern "C" {
+        fn setfsuid(uid: u32) -> i32;
+    }
+    // (Also refused when the tests run as root.)
+    unsafe { setfsuid(65534) };
+    let d = std::env::temp_dir().join(format!("lijnctrl-aside-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let p = d.join("saved.json");
+    assert!(set_aside(&p), "nothing there");
+    std::fs::write(&p, b"x").unwrap();
+    std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o500)).unwrap();
+    assert!(!set_aside(&p));
+    std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(p.exists() && set_aside(&p) && !p.exists());
+    std::fs::write(&p, b"y").unwrap();
+    assert!(set_aside(&p));
+    assert_eq!(std::fs::read_dir(&d).unwrap().count(), 2, "both are kept");
+    std::fs::remove_dir_all(&d).unwrap();
 }
 
 /// Looks at the saved data without copying it (don't call back into this module from `f`).
