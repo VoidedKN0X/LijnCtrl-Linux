@@ -374,6 +374,9 @@ impl RouteMap {
 
         let me = Rc::new(Self { widget: widget.clone() });
 
+        // Test builds say when the page is really gone, not only closed.
+        #[cfg(feature = "testhooks")]
+        map.overlay.add_weak_ref_notify_local(|| eprintln!("TEST map: freed"));
         // Your position, and following it (interactive maps).
         if opts.interactive {
             let following = Rc::new(Cell::new(false));
@@ -385,16 +388,19 @@ impl RouteMap {
             let wanted = Rc::new(Cell::new(false));
             let front = Rc::new(Cell::new(false));
             let run: Rc<dyn Fn()> = {
-                let (map2, following2, watch2, mm, b, wanted, front) = (map.clone(), following.clone(), watch.clone(), me_marker.clone(), fab.downgrade(), wanted.clone(), front.clone());
+                let (map2, following2, watch2, mm, b, wanted, front) = (map.weakly(), following.clone(), watch.clone(), me_marker.clone(), fab.downgrade(), wanted.clone(), front.clone());
                 let starting = Rc::new(Cell::new(false));
                 Rc::new(move || {
                     if !(wanted.get() && front.get()) {
                         watch2.replace(None);
                         return;
                     }
-                    if watch2.borrow().is_some() || starting.replace(true) {
+                    if watch2.borrow().is_some() || starting.get() {
                         return;
                     }
+                    // (Weakly: the map's own watcher holds this.)
+                    let Some(map2) = map2() else { return };
+                    starting.set(true);
                     let (map3, following3, watch3, mm2, b2) = (map2.clone(), following2.clone(), watch2.clone(), mm.clone(), b.clone());
                     let (wanted, front, starting) = (wanted.clone(), front.clone(), starting.clone());
                     rt::spawn_local(async move {

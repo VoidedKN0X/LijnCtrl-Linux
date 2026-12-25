@@ -24,7 +24,7 @@ mod imp {
         pub map: shumate::Map,
         viewport: shumate::Viewport,
         tiles: shumate::MapLayer,
-        paths: std::cell::RefCell<Vec<shumate::PathLayer>>,
+        paths: Rc<std::cell::RefCell<Vec<shumate::PathLayer>>>,
         pub markers: shumate::MarkerLayer,
         pub top_markers: shumate::MarkerLayer,
     }
@@ -56,6 +56,25 @@ mod imp {
             let me = Rc::new(Self { overlay, map, viewport, tiles, paths: Default::default(), markers, top_markers });
             me.follow_theme();
             me
+        }
+
+        /// This map again for as long as its page is there, without keeping the page. (Weak on the widgets, not on
+        /// the Rc: a map without live vehicles has no other owner than the page.)
+        pub fn weakly(&self) -> impl Fn() -> Option<Rc<Self>> + use<> {
+            let (overlay, map, viewport) = (self.overlay.downgrade(), self.map.downgrade(), self.viewport.downgrade());
+            let (tiles, markers, top_markers) = (self.tiles.downgrade(), self.markers.downgrade(), self.top_markers.downgrade());
+            let paths = self.paths.clone();
+            move || {
+                Some(Rc::new(Self {
+                    overlay: overlay.upgrade()?,
+                    map: map.upgrade()?,
+                    viewport: viewport.upgrade()?,
+                    tiles: tiles.upgrade()?,
+                    paths: paths.clone(),
+                    markers: markers.upgrade()?,
+                    top_markers: top_markers.upgrade()?,
+                }))
+            }
         }
 
         /// Light tiles turned dark in a dark theme, so the map doesn't glare at night.
@@ -191,6 +210,10 @@ mod imp {
             let l = gtk::Label::builder().label("OpenStreetMap").css_classes(["dim-label"]).hexpand(true).vexpand(true).build();
             overlay.set_child(Some(&l));
             Rc::new(Self { overlay })
+        }
+        pub fn weakly(&self) -> impl Fn() -> Option<Rc<Self>> + use<> {
+            let overlay = self.overlay.downgrade();
+            move || Some(Rc::new(Self { overlay: overlay.upgrade()? }))
         }
         pub fn set_view(&self, _lat: f64, _lon: f64, _zoom: f64) {}
         pub fn go_to(&self, _lat: f64, _lon: f64, _zoom: f64) {}
