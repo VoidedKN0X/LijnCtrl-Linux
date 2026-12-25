@@ -45,8 +45,11 @@ pub fn open(win: &Window) {
     let rm = widgets::button_row(t("Remove API key"), None, Some("user-trash-symbolic"), move || {
         let w2 = w.clone();
         widgets::confirm(&w, t("Remove your API key?"), Some(t("LijnCtrl can't show departures without it, so you'll be asked for a key again. Your saved stops stay.")), t("Remove"), true, move || {
-            apikey::clear(apikey::Which::Api);
-            w2.show_root();
+            if apikey::clear(apikey::Which::Api) {
+                w2.show_root();
+            } else {
+                w2.toast(t(apikey::NOT_SAVED));
+            }
         });
     });
     rm.add_css_class("error-text");

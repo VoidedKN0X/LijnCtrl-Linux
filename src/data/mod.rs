@@ -7,6 +7,9 @@ pub mod keys;
 pub mod keysfile;
 pub mod lines;
 pub mod lock;
+#[allow(dead_code)]
+pub mod lockstate;
+pub(crate) use crate::intact;
 pub mod prefs;
 pub mod reset;
 pub mod saved;

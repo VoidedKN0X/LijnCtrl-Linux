@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 
+use crate::i18n::t;
 use crate::data::{apikey, lock, saved};
 
 #[derive(Clone)]
@@ -186,5 +187,23 @@ impl Window {
         if lock::enabled() && !lock::is_open() {
             crate::ui::lock::lock_screen(self);
         }
+        tell_unreadable(self.widget());
     }
+}
+
+/// Says once what of the app's own files couldn't be read. (Saved stops that can't be opened at all have a page
+/// of their own.)
+/// Not behind the app lock: the note stays until it is unlocked (lock.rs asks again then).
+pub fn tell_unreadable(win: &adw::ApplicationWindow) {
+    if crate::ui::cover::shown(win) {
+        return;
+    }
+    let dir = crate::data::prefs::dir();
+    crate::ui::unreadable::tell(win, &[
+        (dir.join("settings.json"), t("Settings: some are back to what they were at the start, and route planning and remembering routes are off. Check them.")),
+        (dir.join("keys.json"), t("API keys: you may have to enter them again.")),
+        (dir.join("saved.json"), t("Saved stops, lines and routes: some may be missing.")),
+        (dir.join("bus_alerts.json"), t("Bus alerts: some may be missing.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }

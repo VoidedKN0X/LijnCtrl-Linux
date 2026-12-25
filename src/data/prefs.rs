@@ -7,6 +7,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::intact::{self, State};
+
 pub const NEARBY_RADII: [u32; 5] = [500, 750, 1000, 1500, 2000];
 
 /// Language for disruption messages: (setting name, De Lijn's key, label).
@@ -111,30 +113,36 @@ thread_local! {
     static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, std::rc::Weak<dyn Fn(&Prefs)>)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Reads the settings file (any thread).
-pub fn read_file() -> Prefs {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+/// Reads the settings file. What can't be read is as it was at first, and what might have been
+/// turned off for your privacy stays off.
+fn read_file() -> (Prefs, State) {
+    let (mut p, state) = intact::load_checked::<Prefs>(&path());
+    if state.suspect() {
+        p.plan_history = false;
+        p.use_transitous = false;
+        p.location_allowed = false;
+    }
+    (p, state)
 }
 
 pub fn load() -> Prefs {
     if let Some(p) = CACHE.try_with(|c| c.borrow().clone()).ok().flatten() {
         return p;
     }
-    let p = read_file();
+    let (p, state) = read_file();
+    if state == State::Damaged {
+        // (A copy of the file as it was is kept, intact.rs.)
+        if let Ok(j) = serde_json::to_vec_pretty(&p) {
+            write_private(&path(), &j);
+        }
+    }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     p
 }
 
-/// Writes a file atomically, readable only by you.
+/// Replaces a file in one step, readable only by you (intact.rs).
 pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> bool {
-    use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    let tmp = path.with_extension("tmp");
-    let ok = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(bytes).and_then(|_| f.sync_all())).is_ok();
-    ok && std::fs::rename(&tmp, path).is_ok()
+    intact::write(path, bytes).is_ok()
 }
 
 pub fn save(p: &Prefs) {

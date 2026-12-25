@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::delijn::{LineKey, StopKey};
 use crate::api::transitous::PlanPoint;
+use crate::intact;
 use crate::data::{prefs, sealed};
 
 /// A stop saved on the Stops tab.
@@ -174,15 +175,22 @@ fn path() -> std::path::PathBuf {
 /// Reads the file (again). Call at start and for "Try again".
 pub fn load() -> State {
     let (data, state) = match sealed::read(&path()) {
-        Ok(Some(b)) => match serde_json::from_slice::<SavedData>(&b) {
-            Ok(d) => {
+        Ok(Some(b)) => match intact::parse::<SavedData>(&path(), &b) {
+            (d, intact::State::Good) => {
                 // A file from before encryption is replaced by its encrypted copy.
                 if !sealed::is_sealed(&std::fs::read(path()).unwrap_or_default()) {
                     sealed::write(&path(), &b);
                 }
                 (d, State::Ready)
             }
-            Err(_) => (SavedData::default(), State::Unreadable),
+            // Only a part of it can't be read: the rest is written again, and a copy of all of it is kept.
+            (d, intact::State::Damaged) if d != SavedData::default() => {
+                if let Ok(j) = serde_json::to_vec(&d) {
+                    sealed::write(&path(), &j);
+                }
+                (d, State::Ready)
+            }
+            _ => (SavedData::default(), State::Unreadable),
         },
         Ok(None) => (SavedData::default(), State::Ready),
         Err(sealed::Fault::Silent) => (SavedData::default(), State::Silent),

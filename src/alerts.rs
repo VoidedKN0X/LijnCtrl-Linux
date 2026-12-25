@@ -222,7 +222,7 @@ fn alerts_path() -> std::path::PathBuf {
 }
 
 pub fn all_alerts() -> Vec<BusAlert> {
-    std::fs::read(alerts_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&alerts_path())
 }
 
 fn save_alerts(list: &[BusAlert]) {
@@ -820,6 +820,8 @@ async fn refresh_ride(g: &Guide, i: usize) {
 }
 
 async fn run_guide(g: Rc<Guide>) {
+    // The text the notification has now: sent again only when it changes.
+    let mut said = String::new();
     let destination = g.legs.last().map(|l| l.to_name.clone()).unwrap_or_default();
     let rides: Vec<usize> = g.legs.iter().enumerate().filter(|(_, l)| !l.walk).map(|(i, _)| i).collect();
     while !g.stopped.get() && time::now() - g.started < GUIDE_MAX_S {
@@ -873,7 +875,10 @@ async fn run_guide(g: Rc<Guide>) {
             Some(m) => f("Next: {a0}, in {a1} min", &[("a0", &m.title), ("a1", &((m.at - now + 59).div_euclid(60)))]),
             None => f("Almost at {a0}", &[("a0", &destination)]),
         };
-        notify("guide", &f("Trip to {a0}", &[("a0", &destination)]), &status, gio::NotificationPriority::Normal, "", true);
+        if said != status {
+            notify("guide", &f("Trip to {a0}", &[("a0", &destination)]), &status, gio::NotificationPriority::Normal, "", true);
+            said = status;
+        }
         let soon = next.is_some_and(|m| m.at - now < 240);
         glib::timeout_future_seconds(if soon { 15 } else { 30 }).await;
     }

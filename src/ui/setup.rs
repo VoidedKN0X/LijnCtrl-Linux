@@ -180,7 +180,12 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
                         reset(&save, &spinner);
                         return;
                     }
-                    let _ = apikey::set(apikey::Which::Gtfs, &g);
+                    if let Err(e) = apikey::set(apikey::Which::Gtfs, &g) {
+                        error.set_label(&crate::api::humanize(&e));
+                        error.set_visible(true);
+                        reset(&save, &spinner);
+                        return;
+                    }
                 }
                 if first_run {
                     let on = use_transitous.is_active();
@@ -278,8 +283,11 @@ pub fn open_gtfs_key(win: &Window) {
         let w = win.clone();
         let rm = gtk::Button::builder().label(t("Remove the key")).css_classes(["flat", "error-text"]).halign(gtk::Align::Start).build();
         rm.connect_clicked(move |_| {
-            apikey::clear(apikey::Which::Gtfs);
-            w.pop();
+            if apikey::clear(apikey::Which::Gtfs) {
+                w.pop();
+            } else {
+                w.toast(t(apikey::NOT_SAVED));
+            }
         });
         col.append(&rm);
     }
@@ -308,7 +316,12 @@ pub fn open_gtfs_key(win: &Window) {
                 save.set_label(t("Check and save"));
                 match r {
                     Ok(()) => {
-                        let _ = apikey::set(apikey::Which::Gtfs, &k);
+                        if let Err(e) = apikey::set(apikey::Which::Gtfs, &k) {
+                            note.set_label(&crate::api::humanize(&e));
+                            note.add_css_class("error-text");
+                            save.set_sensitive(true);
+                            return;
+                        }
                         entry.set_text("");
                         win.pop();
                     }

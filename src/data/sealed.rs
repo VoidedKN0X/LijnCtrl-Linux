@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use crate::data::keys;
+use crate::intact;
 
 const MAGIC: &[u8] = b"LCSEAL1\n";
 
@@ -43,7 +44,8 @@ pub fn open(bytes: &[u8]) -> Result<Vec<u8>, Fault> {
 
 /// Reads a file that may be sealed: Ok(Some(plain)), Ok(None) when there's no file, Err when it can't be opened.
 pub fn read(path: &Path) -> Result<Option<Vec<u8>>, Fault> {
-    let Ok(bytes) = std::fs::read(path) else { return Ok(None) };
+    // (There, but it can't be read right now: asked again later, and never taken for "nothing saved".)
+    let Some(bytes) = intact::bytes(path).map_err(|_| Fault::Silent)? else { return Ok(None) };
     if !is_sealed(&bytes) {
         return Ok(Some(bytes));
     }

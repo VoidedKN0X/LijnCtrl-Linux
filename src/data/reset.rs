@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use crate::data::{guard, keys, lock, prefs};
 
 const MARKER: &str = "reset-started";
+/// The lock's own files (intact.rs) and the marker: they go last.
+const KEEP: [&str; 5] = ["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", MARKER];
 
 fn marker() -> PathBuf {
     prefs::dir().join(MARKER)
@@ -79,6 +81,7 @@ pub fn finish() -> bool {
         return false;
     }
     test_kill("unlocked");
+    crate::intact::forget(&prefs::dir());
     cancel();
     true
 }
@@ -91,7 +94,7 @@ fn erase() -> bool {
     let _ = std::fs::remove_file(glib::user_config_dir().join("autostart").join(format!("{id}.Background.desktop")));
     let _ = std::fs::remove_file(glib::user_config_dir().join("ntfyctrl/apps.d").join(format!("{id}.json")));
     crate::data::shortcuts::forget();
-    let config = empty(&prefs::dir(), &["lock.json", MARKER]);
+    let config = empty(&prefs::dir(), &KEEP);
     let data = empty(&glib::user_data_dir().join("lijnctrl"), &[]);
     let cache = empty(&glib::user_cache_dir().join("lijnctrl"), &[]);
     // The keys that opened what was just deleted.
@@ -129,7 +132,7 @@ mod tests {
         for f in ["lock.json", MARKER, "settings.json", "saved.json", ".keys.json.tmp", "notify/deep/a.json"] {
             std::fs::write(d.join(f), b"x").unwrap();
         }
-        assert!(empty(&d, &["lock.json", MARKER]));
+        assert!(empty(&d, &KEEP));
         let mut left: Vec<_> = std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
         left.sort();
         assert_eq!(left, ["lock.json", MARKER]);

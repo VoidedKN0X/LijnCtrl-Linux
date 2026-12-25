@@ -12,6 +12,7 @@ use crate::data::keysfile::ApiKeys;
 use crate::data::{keys, lock, prefs};
 
 const KS_PREFIX: &str = "ks1:";
+pub const NOT_SAVED: &str = "This couldn't be saved. Is this phone's storage full?";
 
 #[derive(Default, Serialize, Deserialize, Clone)]
 #[serde(default)]
@@ -38,13 +39,13 @@ fn path() -> std::path::PathBuf {
 }
 
 fn load() -> Stored {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&path())
 }
 
-fn store(s: &Stored) {
-    if let Ok(j) = serde_json::to_vec_pretty(s) {
-        prefs::write_private(&path(), &j);
-    }
+/// False: it isn't on the disk.
+#[must_use]
+fn store(s: &Stored) -> bool {
+    serde_json::to_vec_pretty(s).is_ok_and(|j| prefs::write_private(&path(), &j))
 }
 
 fn slot(w: Which) -> &'static Mutex<Option<String>> {
@@ -61,13 +62,14 @@ fn stored(s: &Stored, w: Which) -> Option<String> {
     }
 }
 
-fn write(w: Which, v: Option<String>) {
+#[must_use]
+fn write(w: Which, v: Option<String>) -> bool {
     let mut s = load();
     match w {
         Which::Api => s.api_key = v,
         Which::Gtfs => s.gtfs_key = v,
     }
-    store(&s);
+    store(&s)
 }
 
 /// Err: the keyring didn't answer. Ok(None): it can't be opened (any more).
@@ -124,7 +126,9 @@ pub fn set(w: Which, key: &str) -> anyhow::Result<()> {
         Some(s) => s,
         None => format!("{KS_PREFIX}{}", keys::encrypt_secret(&k)?),
     };
-    write(w, Some(v));
+    if !write(w, Some(v)) {
+        anyhow::bail!("{}", crate::i18n::t(NOT_SAVED));
+    }
     *slot(w).lock().unwrap() = Some(k);
     Ok(())
 }
@@ -170,12 +174,17 @@ pub fn set_all(keys: ApiKeys) -> bool {
     true
 }
 
-pub fn clear(w: Which) {
-    write(w, None);
+/// False: it couldn't be deleted from the disk, so it is still there (it would be back at the next start).
+#[must_use]
+pub fn clear(w: Which) -> bool {
+    if !write(w, None) {
+        return false;
+    }
     *slot(w).lock().unwrap() = None;
     if w == Which::Api {
         forget_copies();
     }
+    true
 }
 
 /// Alerts or guidance are set: keep a copy of the keys in memory (never on storage).
@@ -199,7 +208,8 @@ pub fn seal_all() {
     for w in [Which::Api, Which::Gtfs] {
         if let Some(plain) = get(w) {
             if let Some(s) = lock::seal(&plain) {
-                write(w, Some(s));
+                // (Not written: sealed at the next unlock.)
+                let _ = write(w, Some(s));
             }
         }
     }
@@ -215,7 +225,7 @@ pub fn unseal_all() -> anyhow::Result<()> {
             (None, None) => None,
         };
         if let Some(p) = plain {
-            write(w, Some(format!("{KS_PREFIX}{}", keys::encrypt_secret(&p)?)));
+            let _ = write(w, Some(format!("{KS_PREFIX}{}", keys::encrypt_secret(&p)?)));
             *slot(w).lock().unwrap() = Some(p);
         }
     }
@@ -245,7 +255,8 @@ pub fn on_unlocked() {
         if !lock::is_sealed(&v) && lock::enabled() {
             if let Some(p) = &plain {
                 if let Some(sealed) = lock::seal(p) {
-                    write(w, Some(sealed));
+                    // (Not written: again at the next unlock.)
+                    let _ = write(w, Some(sealed));
                 }
             }
         }

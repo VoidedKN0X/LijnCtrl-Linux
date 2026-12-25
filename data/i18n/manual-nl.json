@@ -20,5 +20,16 @@
  "Removed from the home screen": "Van het startscherm gehaald",
  "Route home from here": "Route naar huis vanaf hier",
  "Route to work from here": "Route naar het werk vanaf hier",
- "Not all your saved API keys can be opened right now: this phone's keyring doesn't give the key to them. Nothing was exported. Try again in a moment; if this keeps happening, restart the phone.": "Niet al je bewaarde API-sleutels kunnen nu geopend worden: de sleutelbos van deze telefoon geeft de sleutel ervan niet. Er is niets geëxporteerd. Probeer het zo meteen opnieuw. Blijft dit gebeuren, start de telefoon dan opnieuw op."
+ "Not all your saved API keys can be opened right now: this phone's keyring doesn't give the key to them. Nothing was exported. Try again in a moment; if this keeps happening, restart the phone.": "Niet al je bewaarde API-sleutels kunnen nu geopend worden: de sleutelbos van deze telefoon geeft de sleutel ervan niet. Er is niets geëxporteerd. Probeer het zo meteen opnieuw. Blijft dit gebeuren, start de telefoon dan opnieuw op.",
+"Waiting for the keyring": "Wachten op de sleutelbos",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and LijnCtrl goes on by itself as soon as it answers.": "Het is niet duidelijk of de app-vergrendeling aanstaat, omdat het bestand ervan niet gelezen kon worden. De sleutelbos van deze telefoon weet het, en LijnCtrl gaat vanzelf verder zodra die antwoordt.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Ontgrendeld, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in.",
+"Something saved couldn't be read": "Iets dat was opgeslagen kon niet gelezen worden",
+"What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
+"Settings: some are back to what they were at the start, and route planning and remembering routes are off. Check them.": "Instellingen: sommige staan weer zoals in het begin, en routes plannen en routes onthouden staan uit. Kijk ze na.",
+"API keys: you may have to enter them again.": "API-sleutels: misschien moet je ze opnieuw invoeren.",
+"Saved stops, lines and routes: some may be missing.": "Bewaarde haltes, lijnen en routes: er kunnen er ontbreken.",
+"Bus alerts: some may be missing.": "Busmeldingen: er kunnen er ontbreken.",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
 }

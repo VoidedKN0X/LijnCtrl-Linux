@@ -5,6 +5,7 @@ pub mod line;
 pub mod cover;
 pub mod in_front;
 pub mod lock;
+pub mod unreadable;
 pub mod map;
 pub mod nearby;
 pub mod plan;

@@ -485,5 +485,16 @@
 "Wrong password. Nothing was changed.": "Mot de passe incorrect. Rien n'a été modifié.",
 "{a0}: new on this device": "{a0} : nouvelle sur cet appareil",
 "{a0}: not in the file, the one saved here stays": "{a0} : absente du fichier, celle enregistrée ici est conservée",
-"{a0}: replaces the one saved here": "{a0} : remplace celle enregistrée ici"
+"{a0}: replaces the one saved here": "{a0} : remplace celle enregistrée ici",
+"Waiting for the keyring": "En attente du trousseau",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and LijnCtrl goes on by itself as soon as it answers.": "Impossible de savoir si le verrouillage de l'appli est activé, car son fichier n'a pas pu être lu. Le trousseau de ce téléphone le sait, et LijnCtrl continue tout seul dès qu'il répond.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Déverrouillé, mais cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN.",
+"Something saved couldn't be read": "Quelque chose d'enregistré n'a pas pu être lu",
+"What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
+"Settings: some are back to what they were at the start, and route planning and remembering routes are off. Check them.": "Réglages : certains sont revenus à leur état initial, et le calcul et la mémorisation des trajets sont désactivés. Vérifiez-les.",
+"API keys: you may have to enter them again.": "Clés API : vous devrez peut-être les saisir à nouveau.",
+"Saved stops, lines and routes: some may be missing.": "Arrêts, lignes et trajets enregistrés : certains peuvent manquer.",
+"Bus alerts: some may be missing.": "Alertes de bus : certaines peuvent manquer.",
+"This couldn't be saved. Is this phone's storage full?": "Impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?"
 }
