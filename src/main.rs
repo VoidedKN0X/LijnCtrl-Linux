@@ -119,6 +119,7 @@ fn main() -> gtk::glib::ExitCode {
         activate(app, !background || go.is_some());
         0.into()
     });
+    app.connect_shutdown(|_| data::later::last_try(data::saved::seal_now));
     app.connect_activate(|app| activate(app, true));
     app.run()
 }

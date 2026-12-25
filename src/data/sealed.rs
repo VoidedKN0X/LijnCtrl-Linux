@@ -58,13 +58,16 @@ pub fn write(path: &Path, plain: &[u8]) -> bool {
     match seal(plain, true) {
         Some(s) => crate::data::prefs::write_private(path, &s),
         None if std::fs::read(path).is_ok_and(|b| is_sealed(&b)) => false,
-        None => crate::data::prefs::write_private(path, plain),
+        None => {
+            crate::data::later::later(crate::data::saved::seal_now);
+            crate::data::prefs::write_private(path, plain)
+        }
     }
 }
 
-/// Only ever written sealed (caches): without a data key nothing is written.
+/// Only ever written sealed (caches): without the keyring nothing is written.
 pub fn write_sealed_only(path: &Path, plain: &[u8]) -> bool {
-    match seal(plain, false) {
+    match seal(plain, true) {
         Some(s) => crate::data::prefs::write_private(path, &s),
         None => false,
     }

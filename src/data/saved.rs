@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::delijn::{LineKey, StopKey};
 use crate::api::transitous::PlanPoint;
 use crate::intact;
-use crate::data::{prefs, sealed};
+use crate::data::{keys, prefs, sealed};
 
 /// A stop saved on the Stops tab.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -203,6 +203,24 @@ pub fn load() -> State {
 
 pub fn state() -> State {
     *STATE.lock().unwrap()
+}
+
+/// The file is encrypted when it's still an ordinary one and the keyring answers. False: not yet.
+pub fn seal_now() -> bool {
+    let ordinary = || matches!(intact::bytes(&path()), Ok(Some(b)) if !sealed::is_sealed(&b));
+    if !ordinary() {
+        return true;
+    }
+    // (Asked before the lock below: the window must never wait for the keyring.)
+    if !keys::get(keys::DATA, true).is_ok_and(|k| k.is_some()) {
+        return false;
+    }
+    // Held: a change that comes in between is written after this.
+    let g = DATA.lock().unwrap();
+    match g.as_ref().map(serde_json::to_vec) {
+        Some(Ok(j)) if ordinary() && state() == State::Ready => sealed::write_sealed_only(&path(), &j),
+        _ => true,
+    }
 }
 
 /// "Start empty": the unreadable file is kept aside, not deleted. False: that didn't work, and nothing has changed.

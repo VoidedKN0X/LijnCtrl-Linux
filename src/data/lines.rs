@@ -108,7 +108,7 @@ fn save() {
     }
     let file = with(|c| CacheFile { lines: c.lines.values().cloned().collect(), colors: c.colors.clone(), colors_at: c.colors_at });
     if let Ok(j) = serde_json::to_vec(&file) {
-        sealed::write(&path(), &j);
+        sealed::write_sealed_only(&path(), &j);
     }
 }
 
