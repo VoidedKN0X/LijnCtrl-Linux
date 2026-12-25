@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-25)
+
+Saved stops, lines and routes that are still an ordinary file, because this phone's keyring didn't answer when they were first saved, are encrypted as soon as it does, instead of at the next change or start (going by the code; at the next start it was seen). The list of lines, which can be fetched again, is only kept encrypted. "Start empty" goes on only when the saved stops that couldn't be read are really set aside; before, a failure there wasn't told, going by the code. The keys of the PIN page stay in place while its text changes; at large text, taps could miss. New: short vibrations on tabs, switches and PIN keys, and a firmer one for a wrong PIN, in the same places as on Android. They follow the phone's own feedback setting. Fingerprint not tried.
+
 ## v1.0.15 (2026-12-25)
 
 A damaged file on this phone (settings, saved stops or API key) no longer makes LijnCtrl start over without a word: what can still be read stays, the damaged file is kept as a copy, and you are told once. Changing or removing your API key says so when it couldn't be saved, and then the old key stays. Trip guidance sends its notification again only when the text changes. Your position on the map is only followed while LijnCtrl is in front of you and unlocked; trip guidance and alerts keep running. What you were typing stays when the app locks. **Security:** when the app lock's own file is damaged or gone, LijnCtrl stays locked with your PIN, or waits for the phone's keyring. While the app is locked, open menus and windows are hidden too.
