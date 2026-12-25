@@ -224,9 +224,18 @@ fn alerts_path() -> std::path::PathBuf {
 /// Alerts that are over but couldn't be taken out of the file (a full phone): they don't notify again.
 static OVER: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
 
+/// When to look again at an alert for which that couldn't be saved: the time in the file has passed, and it would
+/// be looked at (and asked for at De Lijn) every time.
+static LATER: std::sync::Mutex<std::collections::BTreeMap<String, i64>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
 pub fn all_alerts() -> Vec<BusAlert> {
-    let over = OVER.lock().unwrap().clone();
-    crate::intact::load::<Vec<BusAlert>>(&alerts_path()).into_iter().filter(|a| !over.contains(&a.request.id())).collect()
+    let (over, later) = (OVER.lock().unwrap().clone(), LATER.lock().unwrap().clone());
+    let mut list = crate::intact::load::<Vec<BusAlert>>(&alerts_path());
+    list.retain(|a| !over.contains(&a.request.id()));
+    for a in &mut list {
+        a.next_check = later.get(&a.request.id()).copied().unwrap_or(a.next_check);
+    }
+    list
 }
 
 /// False: the file is as it was.
@@ -246,10 +255,14 @@ fn put_alert(a: BusAlert) -> bool {
     let id = a.request.id();
     let mut l = all_alerts();
     l.retain(|x| x.request.id() != id);
+    let next = a.next_check;
     l.push(a);
     let saved = save_alerts(&l);
     if saved {
         OVER.lock().unwrap().remove(&id);
+        LATER.lock().unwrap().clear();
+    } else {
+        LATER.lock().unwrap().insert(id, next);
     }
     saved
 }
@@ -272,9 +285,19 @@ pub fn find_alert(req: &BusAlertRequest) -> Option<BusAlert> {
 /// there is no (new) alert.
 pub fn set_alert(req: BusAlertRequest, departure: i64, live: bool) -> bool {
     apikey::keep_copies();
+    let id = req.id();
+    let before = LATER.lock().unwrap().get(&id).copied();
     let alert = BusAlert { request: req, departure_sec: departure, live, misses: 0, next_check: 0 };
     let step = timing::next(time::now(), alert.request.minutes_before, departure, false);
     let saved = apply_step(alert, step);
+    if !saved {
+        // An earlier alert for this bus stays as it was.
+        let mut later = LATER.lock().unwrap();
+        match before {
+            Some(at) => later.insert(id, at),
+            None => later.remove(&id),
+        };
+    }
     changed();
     saved
 }
