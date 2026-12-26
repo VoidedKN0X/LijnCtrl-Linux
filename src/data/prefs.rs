@@ -132,9 +132,7 @@ pub fn load() -> Prefs {
     let (p, state) = read_file();
     if state == State::Damaged {
         // (A copy of the file as it was is kept, intact.rs.)
-        if let Ok(j) = serde_json::to_vec_pretty(&p) {
-            write_private(&path(), &j);
-        }
+        crate::saved::json(&p, |b| intact::write(&path(), b));
     }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     p
@@ -146,9 +144,7 @@ pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> bool {
 }
 
 pub fn save(p: &Prefs) {
-    if let Ok(j) = serde_json::to_vec_pretty(p) {
-        write_private(&path(), &j);
-    }
+    crate::saved::json(p, |b| intact::write(&path(), b));
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     let list: Vec<_> = WATCHERS.with(|w| {
         let mut w = w.borrow_mut();

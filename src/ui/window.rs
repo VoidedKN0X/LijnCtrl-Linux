@@ -41,6 +41,7 @@ impl Window {
             .height_request(294)
             .build();
         crate::ui::cover::install(&win, &toasts);
+        crate::ui::widgets::watch_press(&win);
         // With alerts running, closing the window keeps LijnCtrl running in the background.
         win.connect_close_request(|w| {
             crate::ui::lock::on_background();
@@ -188,6 +189,15 @@ impl Window {
             crate::ui::lock::lock_screen(self);
         }
         tell_unreadable(self.widget());
+        let me = self.clone();
+        crate::saved::on_failure(move || {
+            let now = me.widget().is_visible() && !(crate::data::lock::enabled() && !crate::data::lock::is_open());
+            if now {
+                me.toast(crate::i18n::t("This couldn't be saved. Is this phone's storage full?"));
+            }
+            now
+        });
+        crate::saved::later();
     }
 }
 

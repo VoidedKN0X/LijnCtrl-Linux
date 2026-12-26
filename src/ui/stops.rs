@@ -125,7 +125,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     root.append(&stack);
 
     let state = Rc::new(RefCell::new(State::default()));
-    let render: Rc<dyn Fn()> = {
+    let draw: Rc<dyn Fn()> = {
         let (win, state, body, stack, lines_row, lines_scroll) = (win.clone(), state.clone(), body.clone(), stack.clone(), lines_row.clone(), lines_scroll.clone());
         Rc::new(move || {
             let d = saved::get();
@@ -156,6 +156,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             }
         })
     };
+    let render = widgets::gently(draw);
     let reload: Rc<dyn Fn()> = {
         let (state, render) = (state.clone(), render.clone());
         Rc::new(move || {

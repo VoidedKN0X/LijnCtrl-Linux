@@ -118,6 +118,10 @@ fn delay_text(delay: i64) -> String {
     }
 }
 
+fn large_text() -> bool {
+    gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 120_000)
+}
+
 /// The time on the right: "4 min" in mono (accent when live, with a square dot), how late it is, or Cancelled.
 pub fn departure_time(d: &Departure, now: i64, clock: bool, compact: bool) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 1);
@@ -150,7 +154,9 @@ pub fn departure_time(d: &Departure, now: i64, clock: bool, compact: bool) -> gt
         Some(_) => format!("{} · {}", t("On time"), t("wow ✨")),
     };
     let text = if !clock && delay.is_some_and(|x| x != 0) { format!("{sub} · {}", time::clock(d.time())) } else { sub };
-    let s = gtk::Label::builder().label(text.to_uppercase()).css_classes(["departure-sub"]).xalign(1.0).build();
+    // Large text: "+4 min late" above "18:10". On one line they left no room for where the bus goes.
+    let text = if large_text() { text.replace(" · ", "\n") } else { text };
+    let s = gtk::Label::builder().label(text.to_uppercase()).css_classes(["departure-sub"]).xalign(1.0).justify(gtk::Justification::Right).build();
     match delay {
         None => s.add_css_class("timetable"),
         Some(x) if x >= 3 => s.add_css_class("late"),
@@ -298,6 +304,12 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
     mid.set_hexpand(true);
     mid.set_valign(gtk::Align::Center);
     let dest = gtk::Label::builder().label(if d.destination.trim().is_empty() { t("Unknown destination").to_string() } else { d.destination.clone() }).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["departure-dest"]).build();
+    if large_text() {
+        dest.set_wrap(true);
+        // (Inside a word when it must: a long name would make the page wider than the screen.)
+        dest.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        dest.set_lines(3);
+    }
     if d.cancelled {
         dest.add_css_class("strike");
         dest.add_css_class("dim-label");
@@ -451,6 +463,21 @@ fn ring(fraction: f64, value: &str, unit: Option<&str>, label: &str) -> gtk::Ove
         let ul = gtk::Label::builder().label(u).css_classes(["hero-unit"]).valign(gtk::Align::End).margin_bottom(10).build();
         num.append(&ul);
     }
+    // Inside the ring also at large text ("Maintenant" ran over its edge).
+    num.connect_map(|n| {
+        let (room, wide) = (176, n.measure(gtk::Orientation::Horizontal, -1).1);
+        if wide > room {
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(room as f64 / wide as f64));
+            let mut c = n.first_child();
+            while let Some(x) = c {
+                if let Some(l) = x.downcast_ref::<gtk::Label>() {
+                    l.set_attributes(Some(&small));
+                }
+                c = x.next_sibling();
+            }
+        }
+    });
     inside.append(&num);
     inside.append(&gtk::Label::builder().label(label).css_classes(["hero-label"]).justify(gtk::Justification::Center).wrap(true).max_width_chars(18).build());
     let o = gtk::Overlay::new();
@@ -536,9 +563,18 @@ pub fn next_hero(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bool, 
         if !d.live {
             tag.add_css_class("timetable");
         }
-        top.append(&tag);
-        card.append(&top);
-        let mid = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        // Large text: the marker, and the time and delay, on lines of their own; next to the rest
+        // they made the card wider than the screen.
+        let large = large_text();
+        if large {
+            tag.set_halign(gtk::Align::Start);
+            card.append(&top);
+            card.append(&tag);
+        } else {
+            top.append(&tag);
+            card.append(&top);
+        }
+        let mid = gtk::Box::new(if large { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, 0);
         let nb = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         nb.set_hexpand(true);
         let bl = gtk::Label::builder().label(&big).css_classes(["next-big"]).build();
@@ -552,8 +588,9 @@ pub fn next_hero(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bool, 
         mid.append(&nb);
         let right = gtk::Box::new(gtk::Orientation::Vertical, 0);
         right.set_valign(gtk::Align::End);
-        right.append(&gtk::Label::builder().label(time::clock(d.time())).css_classes(["mono", "dim-label"]).xalign(1.0).build());
-        right.append(&gtk::Label::builder().label(status_text(d)).css_classes(["mono", "dim-label"]).xalign(1.0).build());
+        let side = if large { 0.0 } else { 1.0 };
+        right.append(&gtk::Label::builder().label(time::clock(d.time())).css_classes(["mono", "dim-label"]).xalign(side).build());
+        right.append(&gtk::Label::builder().label(status_text(d)).css_classes(["mono", "dim-label"]).xalign(side).wrap(large).build());
         mid.append(&right);
         card.append(&mid);
         if !disruptions.is_empty() {

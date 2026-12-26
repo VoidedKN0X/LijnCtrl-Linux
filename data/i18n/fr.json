@@ -501,5 +501,6 @@
 "API keys: you may have to enter them again.": "Clés API : vous devrez peut-être les saisir à nouveau.",
 "Saved stops, lines and routes: some may be missing.": "Arrêts, lignes et trajets enregistrés : certains peuvent manquer.",
 "Bus alerts: some may be missing.": "Alertes de bus : certaines peuvent manquer.",
-"This couldn't be saved. Is this phone's storage full?": "Impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?"
+"This couldn't be saved. Is this phone's storage full?": "Impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?",
+"Touch the fingerprint sensor": "Touchez le capteur d'empreintes"
 }

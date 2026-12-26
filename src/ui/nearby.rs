@@ -429,6 +429,7 @@ fn departures_board(win: &Window, stops: &[ApiNearbyStop]) -> gtk::Box {
             }
         })
     };
+    let render = widgets::gently(render);
     let load: Rc<dyn Fn()> = {
         let (data, render, keys) = (data.clone(), render.clone(), keys.clone());
         Rc::new(move || {

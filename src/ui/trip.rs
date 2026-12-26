@@ -244,6 +244,7 @@ pub fn open(win: &Window, line: LineKey, direction: String, trip: String, date: 
             }
         })
     };
+    let render = widgets::gently(render);
 
     // The trip itself and the names of its stops: once.
     {

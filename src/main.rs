@@ -38,6 +38,7 @@ mod location;
 mod ntfyctrl;
 mod repo;
 mod rt;
+mod saved;
 mod theme;
 mod time;
 mod ui;

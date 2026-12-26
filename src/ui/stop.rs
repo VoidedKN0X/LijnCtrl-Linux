@@ -221,6 +221,7 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
             }
         })
     };
+    let render = widgets::gently(render);
 
     // Live departures topped up with the timetable, with the disruptions that affect each one.
     let load: Rc<dyn Fn()> = {
@@ -607,6 +608,7 @@ pub fn open_other(win: &Window, stop_id: String, name: String) {
             }
         })
     };
+    let render = widgets::gently(render);
     let load: Rc<dyn Fn()> = {
         let (state, render, page, id) = (state.clone(), render.clone(), page.clone(), stop_id.clone());
         Rc::new(move || {

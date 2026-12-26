@@ -244,6 +244,7 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
             body.append(&note);
         })
     };
+    let r = widgets::gently(r);
     render.replace(Some(r.clone()));
 
     // The stops and disruptions of the chosen direction.
