@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.18" date="2026-12-26">
+      <description>
+        <p>The menu of a saved stop stays open. The Stops page drew itself anew every 10 seconds, and the open menu went with it, so it closed by itself or seemed not to open. The page now waits until you close the menu and is up to date again at once. This was also in 1.0.17: seen on a PC and in one of two rounds on the phone.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
     <release version="1.0.17" date="2026-12-25">
       <description>
         <p>An alert that couldn't be saved (a full phone) is told; until now the app said "Alert set", and no notification came. Nothing is exported while your saved stops can't be opened: that file would have been one without them. Importing a file without stops and lines first says that it removes the ones you have. When the next moment to look at an alert can't be saved, it is remembered while LijnCtrl runs, so it doesn't look, and ask De Lijn, again and again. Seen on a phone: the message when an alert can't be set. Only checked in the code: the one when it can't be cancelled, the export, the import and the waiting after a failed save.</p>

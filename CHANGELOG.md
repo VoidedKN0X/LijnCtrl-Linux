@@ -4,6 +4,24 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-26)
+
+The menu of a saved stop stays open. The Stops page drew itself anew every 10 seconds, and the open menu went with it, so it closed by itself or seemed not to open. The page now waits until you close the menu and is up to date again at once. This was also in 1.0.17: seen on a PC and in one of two rounds on the phone.
+
+A tap during a refresh could do nothing: the button under your finger was replaced at that moment (shown on a PC with the phone's system). The pages now wait until your finger is up.
+
+In large text the pages fit the screen: at twice the size, the Stops page was wider than the screen and cut at the right edge. Delays and times stand under each other then, destinations get up to three lines, and long menu lines are broken in two instead of being cut.
+
+Turning on "Unlock with fingerprint" asks for your PIN first now, so that nobody else can add a finger as a way in. When a fingerprint is added to or removed from your phone, fingerprint unlock turns off, and the lock page says so. The fingerprint reader is given back when you leave LijnCtrl, and the question comes back by itself when you return.
+
+The page that asks for your PIN in Settings has a back button now. Leaving it while the PIN is being checked turns nothing on or off afterwards, and when the lock comes on during that check, it stays on.
+
+A setting that can't be saved is said now, and saving your stops to a file no longer cuts an older file short when the storage is full. When your keys can't be saved to a file, the older file stays as it was. A screen reader now says the name of the delete key on the PIN page.
+
+Known: at twice the text size, a very long destination next to a long delay still ends in "…".
+
+Tried on a Fairphone 6 with made-up departures and a stand-in fingerprint reader: the update with a PIN, the lock, the menu opened many times in a row, left open and closed again, removing a stop, large text in Dutch and German. Moving a stop and leaving the menu open for a minute were tried on a PC with the phone's system. Not tried: a real finger.
+
 ## v1.0.17 (2026-12-25)
 
 an alert that couldn't be saved (a full phone) is told; until now the app said "Alert set", and no notification came. Nothing is exported while your saved stops can't be opened: that file would have been one without them. Importing a file without stops and lines first says that it removes the ones you have. When the next moment to look at an alert can't be saved, it is remembered while LijnCtrl runs, so it doesn't look, and ask De Lijn, again and again. Seen on a phone: the message when an alert can't be set. Only checked in the code: the one when it can't be cancelled, the export, the import and the waiting after a failed save.
