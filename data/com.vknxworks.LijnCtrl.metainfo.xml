@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.19" date="2026-12-26">
+      <description>
+        <p>Changing the PIN: when LijnCtrl locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one, so a new PIN could be set without it. It starts at the current PIN again now.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.19</url>
+    </release>
     <release version="1.0.18" date="2026-12-26">
       <description>
         <p>The menu of a saved stop stays open. The Stops page drew itself anew every 10 seconds, and the open menu went with it, so it closed by itself or seemed not to open. The page now waits until you close the menu and is up to date again at once. This was also in 1.0.17: seen on a PC and in one of two rounds on the phone.</p>

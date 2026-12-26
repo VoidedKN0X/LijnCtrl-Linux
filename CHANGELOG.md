@@ -4,6 +4,12 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-26)
+
+Changing the PIN: when LijnCtrl locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one, so a new PIN could be set without it. It starts at the current PIN again now.
+
+Checked on a PC with the phone's system: locked at the new PIN, opened with a stand-in fingerprint reader; the current PIN is asked, a new one is refused, the old one still opens LijnCtrl. Checked on a Fairphone 6: the update keeps the PIN; a wrong PIN is refused. Not tried: a real finger.
+
 ## v1.0.18 (2026-12-26)
 
 The menu of a saved stop stays open. The Stops page drew itself anew every 10 seconds, and the open menu went with it, so it closed by itself or seemed not to open. The page now waits until you close the menu and is up to date again at once. This was also in 1.0.17: seen on a PC and in one of two rounds on the phone.
