@@ -4,6 +4,12 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-27)
+
+On the Stops tab, a tap on the disruption line in the card of your second or a later stop shows the disruption; it opened the trip instead.
+- **Fixed:** The text of a disruption stays open while you read it. It folded up by itself within ten seconds, each time the departures were updated.
+- **Fixed:** After a tap on a message or a button, a stop page or your Stops could jump up by themselves when new times came in.
+
 ## v1.0.20 (2026-12-27)
 
 The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. With very large text the welcome page is no longer wider than the screen, and its buttons show all their words. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
