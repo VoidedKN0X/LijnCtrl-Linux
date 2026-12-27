@@ -438,6 +438,18 @@ pub fn secondary(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 's
     b
 }
 
+/// The words of this button take a second line in large text, instead of being cut or making the page wider than the screen.
+pub fn wrapping(b: &gtk::Button) {
+    if let Some(c) = b.child().and_downcast::<adw::ButtonContent>() {
+        // (Shrinking cuts the words on one line.)
+        c.set_can_shrink(false);
+    }
+    if let Some(l) = b.child().and_downcast::<gtk::Label>() {
+        l.set_justify(gtk::Justification::Center);
+    }
+    super::fit::button(b);
+}
+
 /// A thin divider line.
 pub fn divider() -> gtk::Box {
     gtk::Box::builder().css_classes(["divider"]).margin_start(16).margin_end(16).build()

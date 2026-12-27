@@ -7,6 +7,8 @@ pub mod in_front;
 pub mod lock;
 pub mod unreadable;
 pub mod map;
+pub mod fit;
+pub mod month;
 pub mod nearby;
 pub mod plan;
 pub mod route_map;

@@ -82,6 +82,7 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     let w = win.clone();
     let portal = widgets::secondary(t("Open data.delijn.be"), Some("adw-external-link-symbolic"), move |_| widgets::open_url(&w, PORTAL_URL));
     portal.set_halign(gtk::Align::Start);
+    widgets::wrapping(&portal);
     steps.append(&portal);
     col.append(&widgets::card(&steps, false));
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_top(20).build();
@@ -130,6 +131,8 @@ fn key_form(win: &Window, first_run: bool, unreadable: bool, done: Rc<dyn Fn()>)
     let save = widgets::cta(t("Check and save"), None, |_| {});
     save.set_margin_top(16);
     save.set_sensitive(false);
+    // (In large text its words made the whole page wider than the screen.)
+    widgets::wrapping(&save);
     col.append(&save);
     col.append(&spinner);
     let privacy = widgets::text(t("Your key is only ever sent to api.delijn.be, over an encrypted connection. LijnCtrl has no servers of its own and collects nothing."), &["dim-label", "caption"]);
@@ -264,6 +267,7 @@ pub fn open_gtfs_key(win: &Window) {
     let w = win.clone();
     let portal = widgets::secondary(t("Open data.delijn.be"), Some("adw-external-link-symbolic"), move |_| widgets::open_url(&w, gtfs::PORTAL_URL));
     portal.set_halign(gtk::Align::Start);
+    widgets::wrapping(&portal);
     steps.append(&portal);
     col.append(&widgets::card(&steps, false));
     let has = apikey::has(apikey::Which::Gtfs);
@@ -278,6 +282,8 @@ pub fn open_gtfs_key(win: &Window) {
     col.append(&note);
     let save = widgets::cta(t("Check and save"), None, |_| {});
     save.set_sensitive(false);
+    // (In large text its words made the whole page wider than the screen.)
+    widgets::wrapping(&save);
     col.append(&save);
     if has {
         let w = win.clone();

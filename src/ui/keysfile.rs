@@ -366,6 +366,7 @@ pub fn first_start_card(win: &Window, transitous: Rc<Cell<Option<bool>>>) -> gtk
         });
     });
     button.set_halign(gtk::Align::Start);
+    widgets::wrapping(&button);
     b.append(&button);
     widgets::card(&b, false)
 }

@@ -367,13 +367,9 @@ fn pick_date(win: &Window) {
     let at = STATE.with(|s| s.borrow().time).unwrap_or_else(time::now);
     let l = time::local(at);
     let d = adw::AlertDialog::new(None, None);
-    let cal = gtk::Calendar::new();
-    if let Ok(dt) = gtk::glib::DateTime::from_utc(l.date.y as i32, l.date.m as i32, l.date.d as i32, 12, 0, 0.0) {
-        cal.set_year(dt.year());
-        cal.set_month(dt.month() - 1);
-        cal.set_day(dt.day_of_month());
-    }
-    d.set_extra_child(Some(&cal));
+    let Ok(day) = gtk::glib::DateTime::from_utc(l.date.y as i32, l.date.m as i32, l.date.d as i32, 12, 0, 0.0) else { return };
+    let cal = super::month::Month::new(&day, time::format_date, [t("Previous year"), t("Previous month"), t("Next month"), t("Next year")], t("Today"));
+    d.set_extra_child(Some(cal.widget()));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", t("OK"))]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_close_response("cancel");
