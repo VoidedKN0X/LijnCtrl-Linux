@@ -4,6 +4,12 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-27)
+
+The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. With very large text the welcome page is no longer wider than the screen, and its buttons show all their words. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+
+Checked on a PC with the phone's system: the calendar in four languages, the welcome page and the pages for the keys with very large text, and the fingerprint with a stand-in reader; all against a made-up server. Checked on a Fairphone 6, against a made-up server on the phone itself: the update keeps your PIN and your key, a wrong PIN is refused, the app locks when another app covers it, choosing a day in another month in the calendar, in English and in German with very large text, and the lock page in German with very large text. Not tried: a real finger, a screen reader.
+
 ## v1.0.19 (2026-12-26)
 
 Changing the PIN: when LijnCtrl locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one, so a new PIN could be set without it. It starts at the current PIN again now.
