@@ -395,6 +395,11 @@ pub fn open_url(win: &Window, url: &str) {
 
 /// Removes every child of a box.
 pub fn clear(b: &gtk::Box) {
+    // The button that was tapped last has the focus. Going with it, the focus went to the first button
+    // of the page, and the page jumped up to that one.
+    if let Some(root) = b.root().filter(|r| r.focus().is_some_and(|w| w.is_ancestor(b))) {
+        root.set_focus(None::<&gtk::Widget>);
+    }
     while let Some(c) = b.first_child() {
         b.remove(&c);
         crate::ui::release::removed(&c);
@@ -404,6 +409,12 @@ pub fn clear(b: &gtk::Box) {
 /// A whole row you can tap (any content), flat, full width.
 pub fn row_button(child: &impl IsA<gtk::Widget>, on: impl Fn() + 'static) -> gtk::Button {
     let b = gtk::Button::builder().child(child).css_classes(["flat", "row-button"]).hexpand(true).build();
+    // A button takes the tap on its way in, so before a button inside it: its turn comes after.
+    for c in b.observe_controllers().iter::<gtk::glib::Object>().flatten() {
+        if let Ok(g) = c.downcast::<gtk::GestureClick>() {
+            g.set_propagation_phase(gtk::PropagationPhase::Bubble);
+        }
+    }
     b.connect_clicked(move |_| on());
     b
 }

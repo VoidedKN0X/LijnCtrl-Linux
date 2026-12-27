@@ -238,7 +238,9 @@ pub fn open(win: &Window, line: LineKey, direction: String, trip: String, date: 
                 let sc = scroll.clone();
                 gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(150), move || {
                     if let Some(p) = r.compute_point(&sc.child().unwrap(), &gtk::graphene::Point::new(0.0, 0.0)) {
-                        sc.vadjustment().set_value((p.y() as f64 - 60.0).max(0.0));
+                        // (Its place is counted from what is in view.)
+                        let adj = sc.vadjustment();
+                        adj.set_value((adj.value() + p.y() as f64 - 60.0).max(0.0));
                     }
                 });
             }

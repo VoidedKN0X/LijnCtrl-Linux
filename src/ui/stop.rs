@@ -522,7 +522,9 @@ pub fn open_timetable(win: &Window, key: StopKey, name: Option<String>) {
                         let sc = scroll.clone();
                         gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(120), move || {
                             if let Some(p) = tw.compute_point(&sc.child().unwrap(), &gtk::graphene::Point::new(0.0, 0.0)) {
-                                sc.vadjustment().set_value((p.y() as f64 - 8.0).max(0.0));
+                                // (Its place is counted from what is in view.)
+                                let adj = sc.vadjustment();
+                                adj.set_value((adj.value() + p.y() as f64 - 8.0).max(0.0));
                             }
                         });
                     }

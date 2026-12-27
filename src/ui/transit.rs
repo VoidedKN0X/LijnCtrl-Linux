@@ -21,6 +21,23 @@ use crate::ui::widgets;
 
 thread_local! {
     static BADGE_CSS: RefCell<(Option<gtk::CssProvider>, HashSet<String>, String)> = RefCell::new((None, HashSet::new(), String::new()));
+    /// The messages that are unfolded. The boards are drawn again every 10 s, which folded them up
+    /// again while you were reading.
+    static UNFOLDED: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
+}
+
+fn is_unfolded(key: &str) -> bool {
+    UNFOLDED.with(|u| u.borrow().contains(key))
+}
+
+fn set_unfolded(key: &str, open: bool) {
+    UNFOLDED.with(|u| {
+        if open {
+            u.borrow_mut().insert(key.to_string());
+        } else {
+            u.borrow_mut().remove(key);
+        }
+    });
 }
 
 fn hex(v: Option<&str>) -> Option<(f64, f64, f64, String)> {
@@ -233,15 +250,20 @@ pub fn disruption_banner(item: &Disruption) -> gtk::Widget {
         full.append(&widgets::text(&p, &["mono", "dim-label", "caption"]));
     }
     b.append(&full);
-    let btn = widgets::row_button(&b, {
-        let (full, short, arrow) = (full.clone(), short.clone(), arrow.clone());
-        let has_text = !item.text.trim().is_empty();
-        move || {
-            let open = !full.is_visible();
-            full.set_visible(open);
-            short.set_visible(!open && has_text);
-            arrow.set_icon_name(Some(if open { "pan-up-symbolic" } else { "pan-down-symbolic" }));
-        }
+    let has_text = !item.text.trim().is_empty();
+    let show = move |open: bool| {
+        full.set_visible(open);
+        short.set_visible(!open && has_text);
+        arrow.set_icon_name(Some(if open { "pan-up-symbolic" } else { "pan-down-symbolic" }));
+    };
+    let key = format!("banner {}", item.identity());
+    if is_unfolded(&key) {
+        show(true);
+    }
+    let btn = widgets::row_button(&b, move || {
+        let open = !is_unfolded(&key);
+        set_unfolded(&key, open);
+        show(open);
     });
     btn.set_tooltip_text(Some(t("Show disruption details")));
     btn.upcast()
@@ -249,7 +271,7 @@ pub fn disruption_banner(item: &Disruption) -> gtk::Widget {
 
 /// The short disruption line under a departure: a warning and the first title ("+1" for more); tapping
 /// it shows or hides the full messages in `details`.
-pub fn disruption_marker(items: &[Disruption], on_accent: bool, details: &gtk::Box) -> gtk::Button {
+pub fn disruption_marker(d: &Departure, items: &[Disruption], on_accent: bool, details: &gtk::Box) -> gtk::Button {
     let first = &items[0];
     let label = if !first.title.trim().is_empty() {
         first.title.clone()
@@ -274,13 +296,18 @@ pub fn disruption_marker(items: &[Disruption], on_accent: bool, details: &gtk::B
         let c = widgets::card(&disruption_card(d), false);
         details.append(&c);
     }
-    details.set_visible(false);
     let details = details.clone();
-    b.connect_clicked(move |b| {
-        let open = !details.is_visible();
+    let show = move |b: &gtk::Button, open: bool| {
         details.set_visible(open);
         arrow.set_icon_name(Some(if open { "pan-up-symbolic" } else { "pan-down-symbolic" }));
         b.set_tooltip_text(Some(if open { t("Hide disruption details") } else { t("Show disruption details") }));
+    };
+    let key = format!("departure {}", d.match_key());
+    show(&b, is_unfolded(&key));
+    b.connect_clicked(move |b| {
+        let open = !is_unfolded(&key);
+        set_unfolded(&key, open);
+        show(b, open);
     });
     b
 }
@@ -332,7 +359,7 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
         details.set_margin_start(16);
         details.set_margin_end(16);
         details.set_margin_bottom(10);
-        let m = disruption_marker(disruptions, false, &details);
+        let m = disruption_marker(d, disruptions, false, &details);
         m.set_margin_start(16 + 54);
         m.set_margin_top(0);
         outer.append(&m);
@@ -543,7 +570,7 @@ pub fn next_hero(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bool, 
             None => outer.append(&body),
         }
         if !disruptions.is_empty() {
-            let m = disruption_marker(disruptions, false, &details);
+            let m = disruption_marker(d, disruptions, false, &details);
             m.set_halign(gtk::Align::Center);
             outer.append(&m);
         }
@@ -594,7 +621,7 @@ pub fn next_hero(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bool, 
         mid.append(&right);
         card.append(&mid);
         if !disruptions.is_empty() {
-            card.append(&disruption_marker(disruptions, false, &details));
+            card.append(&disruption_marker(d, disruptions, false, &details));
         }
         // Stop, ride, destination: the first part filled while it's on its way.
         let track = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -636,10 +663,18 @@ pub fn live_alert_card(a: &RtAlert, language: &str) -> gtk::Widget {
     b.append(&full);
     b.append(&widgets::text(t("De Lijn live feed"), &["dim-label", "caption"]));
     if body.is_some() && header.is_some() {
-        let btn = widgets::row_button(&b, move || {
-            let open = !full.is_visible();
+        let key = format!("alert {} {}", header.unwrap_or_default(), body.unwrap_or_default());
+        let show = move |open: bool| {
             full.set_visible(open);
             title.set_lines(if open { -1 } else { 2 });
+        };
+        if is_unfolded(&key) {
+            show(true);
+        }
+        let btn = widgets::row_button(&b, move || {
+            let open = !is_unfolded(&key);
+            set_unfolded(&key, open);
+            show(open);
         });
         return widgets::card(&btn, false).upcast();
     }
