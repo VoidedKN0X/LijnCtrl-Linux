@@ -345,9 +345,10 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().can_shrink(true).label(label).icon_name(i).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
         None => b.set_label(label),
     }
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }

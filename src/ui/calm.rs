@@ -50,7 +50,7 @@ pub fn dialogs(win: &adw::ApplicationWindow) {
         c.borrow_mut().push(d.downgrade());
     });
     win.connect_realize(move |w| {
-        let (calm, win, before) = (calm.clone(), w.downgrade(), Cell::new((0, 0)));
+        let (calm, win, before, quiet) = (calm.clone(), w.downgrade(), Cell::new((0, 0)), Rc::new(Cell::new(-1)));
         if let Some(s) = w.surface() {
             s.connect_layout(move |_, width, height| {
                 if before.replace((width, height)) == (width, height) {
@@ -59,12 +59,11 @@ pub fn dialogs(win: &adw::ApplicationWindow) {
                 for d in calm.borrow().iter().filter_map(|d| d.upgrade()) {
                     classes(&d, (width, height));
                 }
-                // (in the next frame: only then everything has its new size)
+                // What follows runs in the frames after this one: only then everything has its new size.
                 if let Some(w) = win.upgrade().filter(|w| w.visible_dialog().is_some()) {
-                    w.add_tick_callback(|w, _| {
-                        in_sight(w);
-                        glib::ControlFlow::Break
-                    });
+                    if quiet.replace(0) < 0 {
+                        follow(&w, quiet.clone());
+                    }
                 }
             });
         }
@@ -75,14 +74,48 @@ fn size(w: &adw::ApplicationWindow) -> (i32, i32) {
     w.surface().map_or((w.width(), w.height()), |s| (s.width(), s.height()))
 }
 
-/// Scrolls a dialog to the text field you are typing in.
-fn in_sight(w: &adw::ApplicationWindow) {
-    let Some(f) = gtk::prelude::GtkWindowExt::focus(w).filter(|f| f.is::<gtk::Text>()) else { return };
-    if w.visible_dialog().is_some_and(|d| f.is_ancestor(&d)) {
-        if let Some(v) = f.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
-            v.scroll_to(&f, None);
+/// Keeps the text field you are typing in in sight until the dialog has its final size, which can take some frames (buttons
+/// that take a second line). It scrolls only when that size has changed: never against your finger.
+fn follow(w: &adw::ApplicationWindow, quiet: Rc<Cell<i32>>) {
+    let last = Cell::new((-1., -1.));
+    w.add_tick_callback(move |w, _| {
+        let view = typing(w);
+        let size = view.as_ref().map_or((0., 0.), |(a, _, _)| (a.page_size(), a.upper()));
+        if last.replace(size) != size {
+            quiet.set(0);
+            if let Some((a, top, bottom)) = view {
+                a.clamp_page(top, bottom);
+            }
         }
+        quiet.set(quiet.get() + 1);
+        if quiet.get() < 10 {
+            return glib::ControlFlow::Continue;
+        }
+        quiet.set(-1);
+        glib::ControlFlow::Break
+    });
+}
+
+/// The scroll position of the dialog's page, and where on that page the field you are typing in begins and ends. Of a field
+/// of several lines, which can be higher than the room there is: the line with the cursor.
+fn typing(w: &adw::ApplicationWindow) -> Option<(gtk::Adjustment, f64, f64)> {
+    let f = gtk::prelude::GtkWindowExt::focus(w)?;
+    if !f.is_ancestor(&w.visible_dialog()?) {
+        return None;
     }
+    let (x, y, height) = if let Some(t) = f.downcast_ref::<gtk::TextView>() {
+        let line = t.cursor_locations(None).0;
+        let (x, y) = t.buffer_to_window_coords(gtk::TextWindowType::Widget, line.x(), line.y());
+        (x, y, line.height())
+    } else if f.is::<gtk::Text>() {
+        (0, 0, f.height())
+    } else {
+        return None;
+    };
+    let v = f.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>()?;
+    let a = v.vadjustment()?;
+    let top = a.value() + f64::from(f.compute_point(&v, &gtk::graphene::Point::new(x as f32, y as f32))?.y());
+    Some((a, top - 8., top + f64::from(height) + 8.))
 }
 
 /// The classes libadwaita gives a dialog in a narrow and in a low window: its margins and the small form of a question.
