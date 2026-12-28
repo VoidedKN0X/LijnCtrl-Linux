@@ -102,6 +102,7 @@ pub fn open(win: &Window, key: StopKey, initial_name: Option<String>) {
                 head.append(&widgets::text(&name, &["dim-label"]));
             }
             let copy = gtk::Button::builder().label(t("Copy stop number").to_uppercase()).css_classes(["flat", "link-label"]).halign(gtk::Align::Start).build();
+            crate::ui::fit::button(&copy);
             {
                 let (w, n) = (win.clone(), key.number.clone());
                 copy.connect_clicked(move |_| widgets::copy(&w, &n));
