@@ -49,12 +49,13 @@ pub fn tab(win: &Window) -> gtk::Widget {
 
     let area = gtk::Overlay::new();
     area.set_vexpand(true);
+    // With little height the map's buttons would lie over those of the header.
+    area.set_overflow(gtk::Overflow::Hidden);
     let map_view = stop_map(win);
     area.set_child(Some(&map_view.0));
     // The sheet with the stops near you, pulled up from the bottom.
     let sheet = gtk::Box::new(gtk::Orientation::Vertical, 0);
     sheet.add_css_class("sheet");
-    sheet.set_valign(gtk::Align::End);
     let handle_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     handle_box.append(&gtk::Box::builder().css_classes(["sheet-handle"]).halign(gtk::Align::Center).build());
     let sheet_label = widgets::label(t("Stops near you"));
@@ -67,36 +68,67 @@ pub fn tab(win: &Window) -> gtk::Widget {
     content.set_vexpand(true);
     content.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     sheet.append(&content);
-    let height = Rc::new(Cell::new(PEEK + widgets::BOTTOM_CLEARANCE));
-    sheet.set_size_request(-1, height.get());
+    // How far the sheet was pulled up: 0 is its first height, i32::MAX as far as it goes.
+    let height = Rc::new(Cell::new(0));
     area.add_overlay(&sheet);
-    // Drag the handle (or tap it) to pull the sheet up or down.
+    {
+        let (sheet2, height2) = (sheet.clone(), height.clone());
+        area.connect_get_child_position(move |a, child| {
+            (child == sheet2.upcast_ref::<gtk::Widget>()).then(|| {
+                let h = height2.get().clamp(first_height(&sheet2, a), full_height(&sheet2, a));
+                gtk::gdk::Rectangle::new(0, a.height() - h, a.width(), h)
+            })
+        });
+        // "My location" and the map's credit stand above the sheet, and only where they fit as a whole.
+        let sheet2 = sheet.clone();
+        map_view.0.connect_get_child_position(move |a, child| {
+            let button = child.has_css_class("map-fab");
+            if !button && !child.has_css_class("map-credit") {
+                return None;
+            }
+            let (_, w, _, _) = child.measure(gtk::Orientation::Horizontal, -1);
+            let (_, h, _, _) = child.measure(gtk::Orientation::Vertical, w);
+            let y = a.height() - first_height(&sheet2, a) - h;
+            child.set_child_visible(y >= 0);
+            Some(gtk::gdk::Rectangle::new(if button { a.width() - w } else { 0 }, y.max(0), w, h))
+        });
+    }
+    // Drag the handle (or tap it) to pull the sheet up or down. The finger is followed over the map: the handle moves along
+    // with it, so a distance measured on the handle is never the finger's.
     {
         let drag = gtk::GestureDrag::new();
-        let start = Rc::new(Cell::new(0));
-        let (sheet2, height2, start2, area2) = (sheet.clone(), height.clone(), start.clone(), area.clone());
-        let h0 = height.clone();
-        drag.connect_drag_begin(move |_, _, _| start2.set(h0.get()));
-        let (sheet3, height3, start3) = (sheet.clone(), height.clone(), start.clone());
-        drag.connect_drag_update(move |_, _, dy| {
-            let max = (area2.height() as f64 * 0.85) as i32;
-            let h = (start3.get() - dy as i32).clamp(PEEK + widgets::BOTTOM_CLEARANCE, max.max(PEEK + widgets::BOTTOM_CLEARANCE));
-            height3.set(h);
-            sheet3.set_size_request(-1, h);
+        let finger = {
+            let (handle, area) = (handle_box.clone(), area.clone());
+            move |g: &gtk::GestureDrag| {
+                let (_, y) = g.start_point()?;
+                let (_, dy) = g.offset().unwrap_or_default();
+                handle.compute_point(&area, &gtk::graphene::Point::new(0.0, (y + dy) as f32)).map(|p| p.y() as i32)
+            }
+        };
+        // Where the finger went down, and how high the sheet was then.
+        let start = Rc::new(Cell::new((0, 0)));
+        let (sheet2, start2, area2, finger2) = (sheet.clone(), start.clone(), area.clone(), finger.clone());
+        drag.connect_drag_begin(move |g, _, _| {
+            if let Some(y) = finger2(g) {
+                start2.set((y, sheet2.height().clamp(first_height(&sheet2, &area2), full_height(&sheet2, &area2))));
+            }
         });
-        let area3 = area.clone();
-        drag.connect_drag_end(move |_, _, dy| {
-            let max = ((area3.height() as f64 * 0.85) as i32).max(PEEK + widgets::BOTTOM_CLEARANCE);
-            let min = PEEK + widgets::BOTTOM_CLEARANCE;
-            let h = if dy.abs() < 6.0 {
-                if height2.get() > min + 20 { min } else { max }
-            } else if height2.get() > (min + max) / 2 {
-                max
-            } else {
-                min
-            };
-            height2.set(h);
-            sheet2.set_size_request(-1, h);
+        let (height3, start3, area3, finger3) = (height.clone(), start.clone(), area.clone(), finger.clone());
+        drag.connect_drag_update(move |g, _, _| {
+            if let Some(y) = finger3(g) {
+                let (y0, h) = start3.get();
+                height3.set((h + y0 - y).max(1));
+                area3.queue_allocate();
+            }
+        });
+        let (sheet4, height4, area4) = (sheet.clone(), height.clone(), area.clone());
+        drag.connect_drag_end(move |g, _, _| {
+            let Some(y) = finger(g) else { return };
+            let (y0, h) = start.get();
+            let (min, max) = (first_height(&sheet4, &area4), full_height(&sheet4, &area4));
+            let up = if (y - y0).abs() < 6 { h <= min + 20 } else { h + y0 - y > (min + max) / 2 };
+            height4.set(if up { i32::MAX } else { 0 });
+            area4.queue_allocate();
         });
         handle_box.add_controller(drag);
     }
@@ -293,6 +325,18 @@ pub fn tab(win: &Window) -> gtk::Widget {
     root.upcast()
 }
 
+/// The sheet's first height: with little height (the phone held sideways) at most 60 % of the map's, but never less than its
+/// handle, title and buttons need.
+fn first_height(sheet: &gtk::Box, area: &gtk::Overlay) -> i32 {
+    let need = sheet.measure(gtk::Orientation::Vertical, area.width()).0;
+    (PEEK + widgets::BOTTOM_CLEARANCE).min(area.height() * 6 / 10).max(need).min(area.height())
+}
+
+/// How high the sheet can be pulled.
+fn full_height(sheet: &gtk::Box, area: &gtk::Overlay) -> i32 {
+    (area.height() * 85 / 100).max(first_height(sheet, area))
+}
+
 /// Opens the phone's location settings.
 fn open_location_settings(win: &Window) {
     crate::ui::lock::expect_return();
@@ -313,10 +357,9 @@ fn stop_map(win: &Window) -> (gtk::Overlay, Rc<MapView>, gtk::Button) {
     chip.append(&spinner);
     chip.append(&chip_label);
     overlay.add_overlay(&chip);
-    let fab = gtk::Button::builder().icon_name("find-location-symbolic").tooltip_text(t("My location")).css_classes(["map-fab", "accent"]).halign(gtk::Align::End).valign(gtk::Align::End).margin_end(16).margin_bottom(16 + PEEK + widgets::BOTTOM_CLEARANCE).build();
+    let fab = gtk::Button::builder().icon_name("find-location-symbolic").tooltip_text(t("My location")).css_classes(["map-fab", "accent"]).halign(gtk::Align::End).valign(gtk::Align::End).margin_end(16).margin_bottom(16).build();
     overlay.add_overlay(&fab);
     let credit = map::credit();
-    credit.set_margin_bottom(8 + PEEK + widgets::BOTTOM_CLEARANCE);
     overlay.add_overlay(&credit);
     let stops: Rc<RefCell<HashMap<String, (ApiNearbyStop, Marker)>>> = Rc::new(RefCell::new(HashMap::new()));
     let order: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(vec![]));
