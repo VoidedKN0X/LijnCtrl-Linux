@@ -115,7 +115,7 @@ pub fn check_host(url: &reqwest::Url, host: &str) -> anyhow::Result<()> {
         return Ok(());
     }
     if url.scheme() != "https" || url.host_str() != Some(host) {
-        return fail(0, f("Blocked a request to {a0}: LijnCtrl only talks to De Lijn", &[("a0", &url.host_str().unwrap_or("?"))]));
+        return fail(0, f("Blocked a request to {a0}: LijnCtrl doesn't connect there", &[("a0", &url.host_str().unwrap_or("?"))]));
     }
     Ok(())
 }

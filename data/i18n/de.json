@@ -42,7 +42,7 @@
 "At least {a0} digits, different from your phone's PIN.": "Mindestens {a0} Ziffern, anders als die PIN deines Smartphones.",
 "At least {a0} digits, separate from your phone's PIN": "Mindestens {a0} Ziffern, getrennt von der PIN deines Smartphones",
 "Back": "Zurück",
-"Blocked a request to {a0}: LijnCtrl only talks to De Lijn": "Anfrage an {a0} blockiert: LijnCtrl spricht nur mit De Lijn",
+"Blocked a request to {a0}: LijnCtrl doesn't connect there": "Anfrage an {a0} blockiert: LijnCtrl verbindet sich nicht dorthin",
 "Bus": "Bus",
 "Bus {a0}": "Bus {a0}",
 "Can't open your saved stops": "Gespeicherte Haltestellen lassen sich nicht öffnen",

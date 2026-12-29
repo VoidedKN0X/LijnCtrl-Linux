@@ -378,7 +378,7 @@ async fn get(path: &str, query: &[(&str, String)]) -> anyhow::Result<Vec<u8>> {
     }
     let real = crate::api::test_base().is_none();
     if real && (url.scheme() != "https" || url.host_str() != Some(HOST)) {
-        return fail(0, f("Blocked a request to {a0}: LijnCtrl only talks to De Lijn", &[("a0", &url.host_str().unwrap_or("?"))]));
+        return fail(0, f("Blocked a request to {a0}: LijnCtrl doesn't connect there", &[("a0", &url.host_str().unwrap_or("?"))]));
     }
     let r = crate::api::transitous_http().get(url).header("Accept", "application/json").send().await?;
     let status = r.status().as_u16();

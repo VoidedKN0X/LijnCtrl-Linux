@@ -32,5 +32,6 @@
  "Saved stops, lines and routes: some may be missing.": "Arrêts, lignes et trajets enregistrés : certains peuvent manquer.",
  "Bus alerts: some may be missing.": "Alertes de bus : certaines peuvent manquer.",
  "This couldn't be saved. Is this phone's storage full?": "Impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?",
- "Touch the fingerprint sensor": "Touchez le capteur d'empreintes"
+ "Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
+ "Blocked a request to {a0}: LijnCtrl doesn't connect there": "Requête vers {a0} bloquée : LijnCtrl ne s'y connecte pas"
 }
