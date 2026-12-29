@@ -221,6 +221,7 @@ pub fn open_import(win: &Window, first_start: bool, done: impl Fn(bool) + 'stati
     let choose = widgets::cta(t("Choose a file"), None, |_| {});
     col.append(&choose);
     let other = gtk::Button::builder().label(t("Choose another file")).css_classes(["flat"]).halign(gtk::Align::Center).build();
+    crate::ui::fit::button(&other);
     col.append(&other);
 
     let sealed: Rc<RefCell<Option<Sealed>>> = Rc::default();

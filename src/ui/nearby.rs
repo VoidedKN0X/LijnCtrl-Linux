@@ -76,7 +76,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
         area.connect_get_child_position(move |a, child| {
             (child == sheet2.upcast_ref::<gtk::Widget>()).then(|| {
                 let h = height2.get().clamp(first_height(&sheet2, a), full_height(&sheet2, a));
-                gtk::gdk::Rectangle::new(0, a.height() - h, a.width(), h)
+                // Never smaller than the sheet's own least size (a very low window): what doesn't fit is below the edge.
+                let least = sheet2.measure(gtk::Orientation::Horizontal, -1).0;
+                let width = a.width().max(least);
+                gtk::gdk::Rectangle::new(0, a.height() - h, width, h.max(sheet2.measure(gtk::Orientation::Vertical, width).0))
             })
         });
         // "My location" and the map's credit stand above the sheet, and only where they fit as a whole.
@@ -328,7 +331,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
 /// The sheet's first height: with little height (the phone held sideways) at most 60 % of the map's, but never less than its
 /// handle, title and buttons need.
 fn first_height(sheet: &gtk::Box, area: &gtk::Overlay) -> i32 {
-    let need = sheet.measure(gtk::Orientation::Vertical, area.width()).0;
+    let need = sheet.measure(gtk::Orientation::Vertical, area.width().max(sheet.measure(gtk::Orientation::Horizontal, -1).0)).0;
     (PEEK + widgets::BOTTOM_CLEARANCE).min(area.height() * 6 / 10).max(need).min(area.height())
 }
 
@@ -351,8 +354,8 @@ fn stop_map(win: &Window) -> (gtk::Overlay, Rc<MapView>, gtk::Button) {
     let (lat, lon, zoom) = MEMORY.with(|m| m.get()).unwrap_or((map::FLANDERS.0, map::FLANDERS.1, 9.0));
     map.set_view(lat, lon, zoom);
     let overlay = map.overlay.clone();
-    let chip = gtk::Box::builder().css_classes(["map-chip"]).halign(gtk::Align::Center).valign(gtk::Align::Start).margin_top(8).visible(false).build();
-    let chip_label = gtk::Label::new(None);
+    let chip = gtk::Box::builder().css_classes(["map-chip"]).halign(gtk::Align::Center).valign(gtk::Align::Start).margin_top(8).margin_start(16).margin_end(16).visible(false).build();
+    let chip_label = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).build();
     let spinner = adw::Spinner::new();
     chip.append(&spinner);
     chip.append(&chip_label);

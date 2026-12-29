@@ -288,6 +288,7 @@ pub fn open_gtfs_key(win: &Window) {
     if has {
         let w = win.clone();
         let rm = gtk::Button::builder().label(t("Remove the key")).css_classes(["flat", "error-text"]).halign(gtk::Align::Start).build();
+        crate::ui::fit::button(&rm);
         rm.connect_clicked(move |_| {
             if apikey::clear(apikey::Which::Gtfs) {
                 w.pop();
