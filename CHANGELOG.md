@@ -4,6 +4,12 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-29)
+
+Moving the map of a line to the right with one finger moves the map, also with a quick drag. Before, a quick drag closed the page. From the left edge of the screen, and beside the map, the swipe still goes back.
+
+Checked on a PC with the phone's system, a made-up server and a stand-in for the touch screen: moving the map slowly and quickly, zooming it in and out with two fingers, a second finger that comes later, swiping back from the edge and beside the map, the map under Nearby, typing in low windows at normal and twice the text size, and 100 starts in a row. Checked on a Fairphone 6, also with a made-up server: the update from 1.0.22 with an app PIN, a wrong PIN and moving the map of a line. Not tried: a real finger.
+
 ## v1.0.22 (2026-12-29)
 
 The sheet with the stops near you fits a low screen and follows your finger; held sideways it no longer covers the header. Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the search keeps its field and the cursor in sight, and the header steps aside. A question you type in keeps the cursor when the keyboard opens.
