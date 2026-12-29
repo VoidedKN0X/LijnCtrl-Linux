@@ -47,7 +47,9 @@ mod imp {
             map.add_layer(&top_markers);
             map.set_hexpand(true);
             map.set_vexpand(true);
-            if !interactive {
+            if interactive {
+                crate::ui::mapdrag::keep(&map);
+            } else {
                 map.set_can_target(false);
             }
             let overlay = gtk::Overlay::new();

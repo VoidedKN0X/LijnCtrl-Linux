@@ -10,6 +10,8 @@ pub mod in_front;
 pub mod lock;
 pub mod unreadable;
 pub mod map;
+#[cfg(feature = "maps")]
+pub mod mapdrag;
 pub mod fit;
 pub mod month;
 pub mod nearby;
