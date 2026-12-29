@@ -96,7 +96,7 @@ Pages and names are no longer cut off with large text. "Forgot PIN?" deletes you
 
 ## v1.0.9 (2026-12-22)
 
-With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about a quarter of the processor time it did (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
+With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about half the processor time it did, or less (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
 
 ## v1.0.8 (2026-12-18)
 

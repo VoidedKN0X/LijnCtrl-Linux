@@ -153,7 +153,15 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-LijnCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+LijnCtrl has no server of its own and no analytics. It only talks to:
+
+- **De Lijn** (api.delijn.be), with your API key
+- **Transitous** (api.transitous.org), only once you turn it on, for route planning and address search:
+  the start, end and time of a route, and the addresses and places you type
+- **OpenStreetMap** (tile.openstreetmap.org), for the map while one is open: it sees which area you look
+  at
+
+The links on the You page and the links you tap open in your browser.
 
 ## Security
 
