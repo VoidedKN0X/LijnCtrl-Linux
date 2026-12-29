@@ -4,6 +4,16 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-29)
+
+The sheet with the stops near you fits a low screen and follows your finger; held sideways it no longer covers the header. Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the search keeps its field and the cursor in sight, and the header steps aside. A question you type in keeps the cursor when the keyboard opens.
+
+With large text, the page of a stop, You, the note on the map and empty pages are shown whole.
+
+The PIN of the app lock and your key are kept more carefully: when the phone's storage is full or its keyring doesn't take a new PIN, LijnCtrl says so and your old PIN keeps working. Both also stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in LijnCtrl.
+
+Found by testing on a PC with the phone's system, and checked there with made-up stops: typing in windows as low as the keyboard leaves, at normal and twice the text size, all pages upright and sideways, and 100 starts in a row. Checked on a Fairphone 6, also with made-up stops: the sheet pulled up and down, the update from 1.0.21 with an app PIN and a stand-in for the fingerprint reader, a wrong PIN, and changing the PIN. Not tried: a real finger, and turning the phone itself.
+
 ## v1.0.21 (2026-12-27)
 
 On the Stops tab, a tap on the disruption line in the card of your second or a later stop shows the disruption; it opened the trip instead.
