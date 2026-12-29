@@ -72,9 +72,12 @@ the background with icons in small tiles, the next departure inside a glowing ri
 gets closer, and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft
 accent block with its name). Light, dark and pure black follow Phosh's dark-style setting or your
 choice. **Colour from wallpaper** (on by default) takes the tones from the phone's accent colour,
-otherwise from LijnCtrl's own yellow; **Reduce transparency** makes the tab bar solid. Switches and
-tabs tick through feedbackd. The system fonts only. And a hidden easter egg: a live bus or tram that
+otherwise from LijnCtrl's own yellow; **Reduce transparency** makes the tab bar solid. The system fonts only. And a hidden easter egg: a live bus or tram that
 is exactly on time gets a little "wow ✨".
+
+**Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one when you hold
+Home or Work in the route planner and after a wrong PIN. They follow the phone's own feedback setting
+(feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
 
 **Privacy and security**: your API keys are encrypted with a key kept in the keyring
 (gnome-keyring), and your saved stops, lines, routes, Home and Work and the cached line and
