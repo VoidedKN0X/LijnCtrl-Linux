@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-30)
+
+A long name at the top of a page gets a second line, so more of it shows. At twice the text size, the list of stops near a place no longer runs past the edge of the screen in German, and its buttons are back in view. With a real keyboard, Enter on the lock page gives your PIN instead of typing a digit once more. "Forgot PIN?" says what it waits for, and erases nothing when LijnCtrl was opened or locked again in the meantime.
+
 ## v1.0.23 (2026-12-29)
 
 Moving the map of a line to the right with one finger moves the map, also with a quick drag. Before, a quick drag closed the page. From the left edge of the screen, and beside the map, the swipe still goes back.

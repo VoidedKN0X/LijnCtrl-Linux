@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.24" date="2026-12-29">
+      <description>
+        <p>A long name at the top of a page gets a second line, so more of it shows. At twice the text size, the list of stops near a place no longer runs past the edge of the screen in German, and its buttons are back in view. With a real keyboard, Enter on the lock page gives your PIN instead of typing a digit once more. "Forgot PIN?" says what it waits for, and erases nothing when LijnCtrl was opened or locked again in the meantime.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.24</url>
+    </release>
     <release version="1.0.23" date="2026-12-29">
       <description>
         <p>Moving the map of a line to the right with one finger moves the map, also with a quick drag. Before, a quick drag closed the page. From the left edge of the screen, and beside the map, the swipe still goes back.</p>
