@@ -26,8 +26,8 @@ pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPag
     header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
     header.pack_start(&back);
-    let tl = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).valign(gtk::Align::Center).css_classes(["back-title"]).build();
-    header.pack_start(&tl);
+    let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).valign(gtk::Align::Center).css_classes(["back-title"]).build();
+    header.pack_start(&super::title_slot::Slot::around(&tl));
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(content));
@@ -479,7 +479,7 @@ pub fn divider() -> gtk::Box {
 
 /// A muted section title ("Towns", "Lines").
 pub fn section_title(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text).xalign(0.0).css_classes(["section-title"]).build()
+    gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).css_classes(["section-title"]).build()
 }
 
 /// Calls `tick` every `every` seconds while `owner` is on screen (and once when it comes back after

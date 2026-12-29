@@ -170,7 +170,7 @@
     </release>
     <release version="1.0.9" date="2026-12-22">
       <description>
-        <p>With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about a quarter of the processor time it did (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.</p>
+        <p>With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about half the processor time it did, or less (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.</p>
       </description>
       <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.9</url>
     </release>
