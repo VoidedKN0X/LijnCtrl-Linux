@@ -82,6 +82,8 @@ pub fn open(win: &Window) {
     let sub = widgets::text(t("LijnCtrl is free and open source. Sponsor development on GitHub"), &["dim-label", "caption"]);
     sub.set_justify(gtk::Justification::Center);
     sub.set_xalign(0.5);
+    sub.set_margin_start(20);
+    sub.set_margin_end(20);
     sub.set_margin_top(8);
     body.append(&sub);
     for s in [f("LijnCtrl {a0} · VKNXWorks", &[("a0", &env!("CARGO_PKG_VERSION"))]).to_uppercase(), "GOOGLE-FREE · TELEMETRY-FREE · AARCH64".to_string()] {

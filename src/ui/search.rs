@@ -202,7 +202,10 @@ fn line_row(win: &Window, dirs: &[ApiSearchLineDirection]) -> gtk::Button {
 
 pub fn tab(win: &Window) -> gtk::Widget {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    root.append(&crate::ui::home::tab_header(win, t("Search"), None));
+    let head = crate::ui::home::tab_header(win, t("Search"), None);
+    // (Otherwise nothing of what is found is left below the field.)
+    crate::ui::room::only_with(win.widget(), &head);
+    root.append(&head);
     let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, line or town")).margin_start(20).margin_end(20).build();
     root.append(&entry);
     let progress = gtk::ProgressBar::builder().css_classes(["osd"]).margin_start(20).margin_end(20).margin_top(8).visible(false).build();
