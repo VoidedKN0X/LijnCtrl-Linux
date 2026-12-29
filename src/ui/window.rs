@@ -42,6 +42,7 @@ impl Window {
             .build();
         crate::ui::cover::install(&win, &toasts);
         crate::ui::calm::dialogs(&win);
+        crate::ui::inview::pages(&win);
         crate::ui::widgets::watch_press(&win);
         // With alerts running, closing the window keeps LijnCtrl running in the background.
         win.connect_close_request(|w| {

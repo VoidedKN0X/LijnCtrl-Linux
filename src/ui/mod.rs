@@ -4,6 +4,7 @@ pub mod journey;
 pub mod line;
 pub mod cover;
 pub mod calm;
+pub mod inview;
 pub mod room;
 pub mod in_front;
 pub mod lock;
