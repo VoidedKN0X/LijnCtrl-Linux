@@ -66,7 +66,7 @@ and asks first. **Your API keys on more than one device**: in a file of their ow
 password you choose, also from and to the Android app and on the first page of a new install. **Minutes to go or clock times**, always in Belgian time. A tablet layout, and English,
 Dutch, French and German.
 
-**Ctrl Tonal look**, as in LijnCtrl 0.30 for Android: every screen built from deep tones of one colour
+**Ctrl Tonal look**, as in LijnCtrl for Android: every screen built from deep tones of one colour
 family (soft light ones in light mode), cards and settings lists as solid rounded blocks one tone above
 the background with icons in small tiles, the next departure inside a glowing ring that fills as it
 gets closer, and the floating pill tab bar (see-through in the bar tone over a blur of what scrolls under it; the selected tab on a soft
