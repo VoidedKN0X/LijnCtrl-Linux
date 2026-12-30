@@ -372,7 +372,7 @@
 "Where you are when you plan": "Votre position au moment de planifier",
 "While LijnCtrl is locked, nothing is loaded and your API key is only stored encrypted with your PIN.": "Pendant que LijnCtrl est verrouillé, rien n'est chargé et votre clé API n'est stockée que chiffrée avec votre code PIN.",
 "With this key, LijnCtrl shows where your bus or tram is right now: on a trip's map (the map button on a trip page) and on the route planner's map, with its line number and which way it's heading, updated every few seconds.": "Avec cette clé, LijnCtrl indique où se trouve votre bus ou tram en ce moment : sur la carte d'un trajet (le bouton carte sur la page d'un trajet) et sur la carte du planificateur, avec son numéro de ligne et sa direction, mis à jour toutes les quelques secondes.",
-"Within {a0} m": "Dans un rayon de {a0} m",
+"Within {a0} m": "Dans un rayon de {a0} m",
 "Work": "Travail",
 "Work → Home": "Travail → Maison",
 "Wrong PIN": "Code PIN incorrect",
@@ -507,5 +507,6 @@
 "Previous year": "Année précédente",
 "Previous month": "Mois précédent",
 "Next month": "Mois suivant",
-"Next year": "Année suivante"
+"Next year": "Année suivante",
+"GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · AARCH64"
 }

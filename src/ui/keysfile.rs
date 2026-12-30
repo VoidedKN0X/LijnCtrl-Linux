@@ -70,7 +70,9 @@ pub fn open_export(win: &Window) {
     let what: Vec<String> = [Which::Api, Which::Gtfs].into_iter().filter(|w| apikey::has(*w)).map(|w| format!("\n• {}", name(w))).collect();
     col.append(&widgets::text(&format!("{}{}", t("In the file:"), what.concat()), &[]));
     let password = adw::PasswordEntryRow::builder().title(t("Password for the file")).build();
+    crate::ui::hint::fits(&password);
     let repeat = adw::PasswordEntryRow::builder().title(t("The same password again")).build();
+    crate::ui::hint::fits(&repeat);
     col.append(&entry_list(&[&password, &repeat]));
     let rule = f("At least {a0} characters", &[("a0", &keysfile::MIN_PASSWORD)]);
     let note = widgets::text(&rule, &["dim-label", "caption"]);
@@ -212,6 +214,7 @@ pub fn open_import(win: &Window, first_start: bool, done: impl Fn(bool) + 'stati
     let file_error = error_label();
     col.append(&file_error);
     let password = adw::PasswordEntryRow::builder().title(t("Password of the file")).build();
+    crate::ui::hint::fits(&password);
     let list = entry_list(&[&password]);
     col.append(&list);
     let error = error_label();

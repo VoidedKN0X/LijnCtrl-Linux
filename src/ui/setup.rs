@@ -8,6 +8,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gtk::glib;
 
 use crate::api::{delijn, gtfs, ApiError};
 use crate::data::{apikey, prefs, saved};
@@ -29,7 +30,9 @@ fn step(n: usize, text: &str) -> gtk::Box {
 }
 
 fn key_entry(title: &str) -> adw::PasswordEntryRow {
-    adw::PasswordEntryRow::builder().title(title).build()
+    let e = adw::PasswordEntryRow::builder().title(title).build();
+    crate::ui::hint::fits(&e);
+    e
 }
 
 /// Checks a key against both APIs: departures (core) and stop search (search).
@@ -242,11 +245,23 @@ pub fn first_run_page(win: &Window) -> adw::NavigationPage {
     adw::NavigationPage::builder().title("LijnCtrl").tag("setup").child(&tv).build()
 }
 
+/// Closes this page if it is still the one in sight. (De Lijn's answer can come after you left it.)
+fn close_own(win: &Window, page: Option<adw::NavigationPage>) {
+    if page.is_some() && win.nav().visible_page() == page {
+        win.pop();
+    }
+}
+
 /// "Change API key" from the You page.
 pub fn open_change_key(win: &Window) {
     let w = win.clone();
-    let form = key_form(win, false, false, Rc::new(move || w.pop()));
+    let own: Rc<glib::WeakRef<adw::NavigationPage>> = Rc::default();
+    let form = {
+        let own = own.clone();
+        key_form(win, false, false, Rc::new(move || close_own(&w, own.upgrade())))
+    };
     let (page, _) = widgets::page(t("Change API key"), &form);
+    own.set(Some(&page));
     win.push(&page);
 }
 
@@ -330,7 +345,7 @@ pub fn open_gtfs_key(win: &Window) {
                             return;
                         }
                         entry.set_text("");
-                        win.pop();
+                        close_own(&win, entry.ancestor(adw::NavigationPage::static_type()).and_downcast());
                     }
                     Err(e) => {
                         note.set_label(&crate::api::humanize(&e));

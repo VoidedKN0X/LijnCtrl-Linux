@@ -660,7 +660,7 @@ fn pick_row(icon: &str, title: &str, detail: Option<&str>, on: impl Fn() + 'stat
     row.set_margin_bottom(12);
     row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
-    col.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build());
     if let Some(d) = detail.filter(|d| !d.trim().is_empty()) {
         col.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     }
@@ -679,6 +679,7 @@ pub fn pick_place(win: &Window, for_from: bool, save_as: Option<saved::Slot>, th
     };
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, address or place")).margin_start(20).margin_end(20).margin_top(4).build();
+    crate::ui::hint::fits(&entry);
     root.append(&entry);
     let progress = gtk::ProgressBar::builder().margin_start(20).margin_end(20).margin_top(6).visible(false).build();
     root.append(&progress);

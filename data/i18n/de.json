@@ -148,7 +148,7 @@
 "Import from a file": "Aus einer Datei importieren",
 "Import this file?": "Diese Datei importieren?",
 "Imported": "Importiert",
-"Language of disruption messages": "Sprache der Störungsmeldungen",
+"Language of disruption messages": "Sprache der Störungs­meldungen",
 "Leave at": "Abfahrt um",
 "Leave now": "Jetzt losfahren",
 "Leave now to walk to {a0} ({a1} min).": "Geh jetzt los, um zu Fuß nach {a0} zu gehen ({a1} Min.).",
@@ -372,7 +372,7 @@
 "Where you are when you plan": "Wo du beim Planen bist",
 "While LijnCtrl is locked, nothing is loaded and your API key is only stored encrypted with your PIN.": "Solange LijnCtrl gesperrt ist, wird nichts geladen und dein API-Schlüssel ist nur mit deiner PIN verschlüsselt gespeichert.",
 "With this key, LijnCtrl shows where your bus or tram is right now: on a trip's map (the map button on a trip page) and on the route planner's map, with its line number and which way it's heading, updated every few seconds.": "Mit diesem Schlüssel zeigt LijnCtrl, wo dein Bus oder deine Tram gerade ist: auf der Karte einer Fahrt (die Kartentaste auf einer Fahrtseite) und auf der Karte des Routenplaners, mit Liniennummer und Fahrtrichtung, alle paar Sekunden aktualisiert.",
-"Within {a0} m": "Im Umkreis von {a0} m",
+"Within {a0} m": "Im Umkreis von {a0} m",
 "Work": "Arbeit",
 "Work → Home": "Arbeit → Zuhause",
 "Wrong PIN": "Falsche PIN",
@@ -507,5 +507,6 @@
 "Previous year": "Vorheriges Jahr",
 "Previous month": "Vorheriger Monat",
 "Next month": "Nächster Monat",
-"Next year": "Nächstes Jahr"
+"Next year": "Nächstes Jahr",
+"GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-FREI · OHNE TELEMETRIE · AARCH64"
 }

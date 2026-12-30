@@ -49,7 +49,7 @@ pub fn stop_result_row(win: &Window, entity: &str, number: &str, name: &str, mun
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_margin_top(10);
     col.set_margin_bottom(10);
-    col.append(&gtk::Label::builder().label(name).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(name).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build());
     let sub = [distance, municipality.map(str::to_string), Some(f("Stop {a0}", &[("a0", &number)]))].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     col.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     let key = StopKey::new(entity, number);
@@ -127,7 +127,7 @@ fn place_row(win: &Window, pl: &PlaceResult) -> gtk::Box {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_margin_top(6);
     col.set_margin_bottom(6);
-    col.append(&gtk::Label::builder().label(&pl.name).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(&pl.name).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build());
     let sub = [pl.detail.clone(), if pl.kind == PlaceKind::Stop { None } else { Some(t("stops nearby").to_string()) }].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     col.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     inner.append(&col);
@@ -191,7 +191,7 @@ fn line_row(win: &Window, dirs: &[ApiSearchLineDirection]) -> gtk::Button {
         }
     }
     let title = if ends.is_empty() { first.description.clone().unwrap_or_default() } else { ends.iter().map(|e| f("to {a0}", &[("a0", e)])).collect::<Vec<_>>().join("  ·  ") };
-    col.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build());
     if let Some(d) = &first.description {
         col.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     }
@@ -207,6 +207,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     crate::ui::room::only_with(win.widget(), &head);
     root.append(&head);
     let entry = gtk::SearchEntry::builder().placeholder_text(t("Stop, line or town")).margin_start(20).margin_end(20).build();
+    crate::ui::hint::fits(&entry);
     root.append(&entry);
     let progress = gtk::ProgressBar::builder().css_classes(["osd"]).margin_start(20).margin_end(20).margin_top(8).visible(false).build();
     root.append(&progress);
@@ -444,6 +445,7 @@ pub fn open_town(win: &Window, number: String, name: String) {
             }
             Ok(all) => {
                 let filter = gtk::SearchEntry::builder().placeholder_text(t("Filter stops")).margin_start(20).margin_end(20).margin_top(4).build();
+                crate::ui::hint::fits(&filter);
                 body.append(&filter);
                 let count = widgets::text(&p("{n} stop", "{n} stops", all.len() as i64, &[]), &["dim-label", "caption"]);
                 count.set_margin_start(22);

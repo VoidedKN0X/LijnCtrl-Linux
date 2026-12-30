@@ -372,7 +372,7 @@
 "Where you are when you plan": "Waar je bent als je plant",
 "While LijnCtrl is locked, nothing is loaded and your API key is only stored encrypted with your PIN.": "Zolang LijnCtrl vergrendeld is, wordt niets geladen en is je API-sleutel alleen versleuteld met je pincode bewaard.",
 "With this key, LijnCtrl shows where your bus or tram is right now: on a trip's map (the map button on a trip page) and on the route planner's map, with its line number and which way it's heading, updated every few seconds.": "Met deze sleutel toont LijnCtrl waar je bus of tram nu is: op de kaart van een rit (de kaartknop op een ritpagina) en op de kaart van de routeplanner, met zijn lijnnummer en zijn richting, om de paar seconden bijgewerkt.",
-"Within {a0} m": "Binnen {a0} m",
+"Within {a0} m": "Binnen {a0} m",
 "Work": "Werk",
 "Work → Home": "Werk → Thuis",
 "Wrong PIN": "Verkeerde pincode",
@@ -507,5 +507,6 @@
 "Previous year": "Vorig jaar",
 "Previous month": "Vorige maand",
 "Next month": "Volgende maand",
-"Next year": "Volgend jaar"
+"Next year": "Volgend jaar",
+"GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · AARCH64"
 }

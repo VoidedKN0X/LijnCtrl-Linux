@@ -38,5 +38,6 @@
  "Bus alerts: some may be missing.": "Busmeldingen: er kunnen er ontbreken.",
  "This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
  "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
- "Blocked a request to {a0}: LijnCtrl doesn't connect there": "Aanvraag naar {a0} tegengehouden: LijnCtrl maakt daar geen verbinding mee"
+ "Blocked a request to {a0}: LijnCtrl doesn't connect there": "Aanvraag naar {a0} tegengehouden: LijnCtrl maakt daar geen verbinding mee",
+ "GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · AARCH64"
 }

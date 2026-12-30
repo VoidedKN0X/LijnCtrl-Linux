@@ -127,6 +127,31 @@ pub fn enabled() -> bool {
     FILE.status() != Start::Open
 }
 
+/// The app lock is being turned off: nothing may be sealed with it any more, as its key goes in a moment.
+static LEAVING: AtomicBool = AtomicBool::new(false);
+
+/// [LEAVING] for as long as this lives.
+pub struct Leaving;
+
+impl Leaving {
+    pub fn new() -> Leaving {
+        LEAVING.store(true, SeqCst);
+        Leaving
+    }
+}
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        LEAVING.store(false, SeqCst);
+    }
+}
+
+/// Whether what is written now is sealed. Asked with the turn of what is written, or it can be out of date by then. (The
+/// app may have locked while the lock goes off: the lock stays on then, so it is sealed again.)
+pub fn seal_now() -> bool {
+    enabled() && !(LEAVING.load(SeqCst) && is_open())
+}
+
 /// The files can't say whether there is a lock: nothing of the app shows until the keyring has said it.
 pub fn asking() -> bool {
     FILE.status() == Start::AskKeyring
@@ -405,9 +430,9 @@ fn turn_off(still: impl Fn() -> bool) -> bool {
     if !guard::mark_clear(crate::app_id()) {
         return false;
     }
-    // Test hook: LIJNCTRL_TEST_SLOW_OFF=4 makes it take that many seconds.
+    // Test hook: CTRL_TEST_SLOW_OFF=4 makes it take that many seconds.
     #[cfg(feature = "testhooks")]
-    if let Some(s) = std::env::var("LIJNCTRL_TEST_SLOW_OFF").ok().and_then(|v| v.parse().ok()) {
+    if let Some(s) = std::env::var("CTRL_TEST_SLOW_OFF").ok().and_then(|v| v.parse().ok()) {
         std::thread::sleep(std::time::Duration::from_secs(s));
     }
     // (The keyring can take long to answer.)

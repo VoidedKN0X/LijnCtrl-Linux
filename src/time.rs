@@ -243,6 +243,8 @@ pub fn weekday_long(w: u32) -> &'static str {
 /// A date for the month to pick from: %A, %B, %-d and %Y, the names in the app's language. (GLib takes them from the C
 /// library, which on postmarketOS only knows English.)
 pub fn format_date(d: &gtk::glib::DateTime, pattern: &str) -> String {
+    // (German writes a dot after the day: 30. Dezember.)
+    let pattern = if language() == "de" { pattern.replace("%-d ", "%-d. ") } else { pattern.to_string() };
     pattern.replace("%A", weekday_long(d.day_of_week() as u32 - 1)).replace("%B", month_long(d.month() as u32)).replace("%-d", &d.day_of_month().to_string()).replace("%Y", &d.year().to_string())
 }
 

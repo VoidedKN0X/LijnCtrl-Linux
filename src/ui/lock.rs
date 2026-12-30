@@ -793,19 +793,13 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         p.show_confirm(false);
                         if req == Request::Disable {
                             let stay = Stay::new(&page);
+                            #[cfg(feature = "testhooks")]
+                            apikey::test_gap();
                             // Secrets go back to keyring-only encryption, then every lock key is forgotten.
                             // (Off the main thread: a keyring that doesn't answer is waited for.)
                             busy.set(true);
                             let off = rt::run(async move { tokio::task::spawn_blocking(move || {
-                                let off = apikey::unseal_all().is_ok() && lock::disable_since(at);
-                                if !off {
-                                    // Still on: sealed with the PIN again, as before (or at the next unlock).
-                                    apikey::seal_all();
-                                    if !lock::is_open() {
-                                        apikey::on_locked();
-                                    }
-                                }
-                                off
+                                apikey::turn_off_lock(at)
                             }).await.unwrap_or(false) }).await;
                             busy.set(false);
                             drop(stay);

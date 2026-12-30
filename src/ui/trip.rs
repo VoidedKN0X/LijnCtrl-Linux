@@ -478,7 +478,7 @@ fn stop_row(s: &TripStop, first: bool, last: bool, passed: bool, mine: bool) -> 
     col.set_valign(gtk::Align::Center);
     col.set_margin_top(8);
     col.set_margin_bottom(8);
-    let name = gtk::Label::builder().label(&s.name).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    let name = gtk::Label::builder().label(&s.name).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build();
     if mine {
         name.add_css_class("mine");
     }

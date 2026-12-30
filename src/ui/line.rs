@@ -220,7 +220,7 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
                 col.set_valign(gtk::Align::Center);
                 col.set_margin_top(8);
                 col.set_margin_bottom(8);
-                col.append(&gtk::Label::builder().label(s.name.clone().unwrap_or(s.number.clone())).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+                col.append(&gtk::Label::builder().label(s.name.clone().unwrap_or(s.number.clone())).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build());
                 if let Some(m) = &s.municipality {
                     col.append(&gtk::Label::builder().label(m).xalign(0.0).css_classes(["dim-label", "caption"]).build());
                 }
@@ -230,9 +230,11 @@ pub fn open(win: &Window, key: LineKey, initial_direction: Option<String>) {
                     let b = gtk::Box::new(gtk::Orientation::Horizontal, 4);
                     b.add_css_class("arriving-badge");
                     b.set_valign(gtk::Align::Center);
+                    b.set_halign(gtk::Align::Start);
                     b.append(&gtk::Image::from_icon_name(if tram { "lijn-tram-symbolic" } else { "lijn-bus-symbolic" }));
                     b.append(&gtk::Label::new(Some(&if minutes <= 0 { t("Now").to_string() } else { f("{a0} min", &[("a0", &minutes)]) })));
-                    row.append(&b);
+                    // (Beside a long word, "Now" made the page wider than the screen in French.)
+                    if crate::ui::transit::large_text() { col.append(&b) } else { row.append(&b) }
                 }
                 let (w, k, name) = (win.clone(), s.key(), s.name.clone());
                 body.append(&widgets::row_button(&row, move || crate::ui::stop::open(&w, k.clone(), name.clone())));

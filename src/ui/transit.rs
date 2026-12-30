@@ -351,8 +351,8 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
     }
     row.append(&mid);
     let time = departure_time(d, now, clock, compact);
-    if large_text() && d.line_key().is_none() {
-        // (Another operator's: "IC 1532" and the time left two letters a line for where it goes.)
+    if large_text() {
+        // (Beside it, "IC 1532" or a long delay left two or three letters a line for where it goes: "Ev-erg-em".)
         time.set_halign(gtk::Align::End);
         mid.append(&time);
     } else {

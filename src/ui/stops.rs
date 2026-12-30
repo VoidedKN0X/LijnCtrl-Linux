@@ -237,7 +237,7 @@ fn stop_card(win: &Window, s: &saved::SavedStop, index: usize, count: usize, dep
     names.set_hexpand(true);
     let label = [Some(f("Stop {a0}", &[("a0", &s.number)])), s.nickname.as_ref().map(|_| s.name.clone()), s.municipality.clone()].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     names.append(&widgets::label(&label));
-    names.append(&gtk::Label::builder().label(s.title()).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["stop-title"]).build());
+    names.append(&gtk::Label::builder().label(s.title()).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["stop-title"]).build());
     let open = {
         let (w, k, title) = (win.clone(), s.key(), s.title());
         widgets::row_button(&names, move || crate::ui::stop::open(&w, k.clone(), Some(title.clone())))

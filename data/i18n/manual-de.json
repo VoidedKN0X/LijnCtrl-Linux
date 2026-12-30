@@ -33,5 +33,6 @@
  "Bus alerts: some may be missing.": "Bus-Benachrichtigungen: Einige können fehlen.",
  "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
  "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
- "Blocked a request to {a0}: LijnCtrl doesn't connect there": "Anfrage an {a0} blockiert: LijnCtrl verbindet sich nicht dorthin"
+ "Blocked a request to {a0}: LijnCtrl doesn't connect there": "Anfrage an {a0} blockiert: LijnCtrl verbindet sich nicht dorthin",
+ "GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-FREI · OHNE TELEMETRIE · AARCH64"
 }
