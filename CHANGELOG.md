@@ -4,6 +4,14 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-30)
+
+a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LijnCtrl opens by itself after the answer. Before, the page could stand still.
+
+**Better with large text:** the names of stops, places and lines go on in a second or third line instead of being cut off, also in the title of a page, and the names in the tab bar are shown whole.
+
+Checked on a PC with the phone's system and made-up data: the keyring's password asked and answered late, also with a PIN typed in the meantime; the pages in German with large text and long names; 400 starts one after another, half of them with the app lock on and half on one processor core. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts. Not tried: a real finger on the screen.
+
 ## v1.0.25 (2026-12-30)
 
 Large text: a planned trip, its steps and the list of trips now fit the screen instead of being wider than it; the time and length of a trip go under each other, the text of each step gets more lines, the button for the map no longer covers the words about the live bus, and a train's time goes below where it goes. On its side, the page for your PIN starts at the top and goes back there after a wrong PIN, so you see "Wrong PIN".
