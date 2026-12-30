@@ -4,6 +4,10 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-30)
+
+Large text: a planned trip, its steps and the list of trips now fit the screen instead of being wider than it; the time and length of a trip go under each other, the text of each step gets more lines, the button for the map no longer covers the words about the live bus, and a train's time goes below where it goes. On its side, the page for your PIN starts at the top and goes back there after a wrong PIN, so you see "Wrong PIN".
+
 ## v1.0.24 (2026-12-30)
 
 A long name at the top of a page gets a second line, so more of it shows. At twice the text size, the list of stops near a place no longer runs past the edge of the screen in German, and its buttons are back in view. With a real keyboard, Enter on the lock page gives your PIN instead of typing a digit once more. "Forgot PIN?" says what it waits for, and erases nothing when LijnCtrl was opened or locked again in the meantime.
