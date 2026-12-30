@@ -135,7 +135,7 @@ fn delay_text(delay: i64) -> String {
     }
 }
 
-fn large_text() -> bool {
+pub fn large_text() -> bool {
     gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 120_000)
 }
 
@@ -174,6 +174,10 @@ pub fn departure_time(d: &Departure, now: i64, clock: bool, compact: bool) -> gt
     // Large text: "+4 min late" above "18:10". On one line they left no room for where the bus goes.
     let text = if large_text() { text.replace(" · ", "\n") } else { text };
     let s = gtk::Label::builder().label(text.to_uppercase()).css_classes(["departure-sub"]).xalign(1.0).justify(gtk::Justification::Right).build();
+    if large_text() {
+        s.set_wrap(true);
+        s.set_natural_wrap_mode(gtk::NaturalWrapMode::None);
+    }
     match delay {
         None => s.add_css_class("timetable"),
         Some(x) if x >= 3 => s.add_css_class("late"),
@@ -346,7 +350,14 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
         mid.append(&gtk::Label::builder().label(f("via {a0}", &[("a0", &d.vias.join(", "))])).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["departure-sub"]).build());
     }
     row.append(&mid);
-    row.append(&departure_time(d, now, clock, compact));
+    let time = departure_time(d, now, clock, compact);
+    if large_text() && d.line_key().is_none() {
+        // (Another operator's: "IC 1532" and the time left two letters a line for where it goes.)
+        time.set_halign(gtk::Align::End);
+        mid.append(&time);
+    } else {
+        row.append(&time);
+    }
     match on_click {
         Some(cb) => {
             let b = widgets::row_button(&row, move || cb());

@@ -150,6 +150,17 @@ impl Pad {
         self.message.set_label(text);
         if error { self.message.add_css_class("error-text") } else { self.message.remove_css_class("error-text") }
     }
+    /// Back to where the text is: on its side the page is longer than the window, and who had scrolled down to the last digits
+    /// saw neither the dots nor "Wrong PIN". (Once after a try and at a new step, never from the countdown: the page would go
+    /// up every second.)
+    fn to_top(&self) {
+        if let Some(v) = self.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+            v.set_scroll_to_focus(false);
+            if let Some(a) = v.vadjustment() {
+                a.set_value(0.0);
+            }
+        }
+    }
     fn shake(&self) {
         let w = self.dots.clone();
         let start = glib::monotonic_time();
@@ -237,12 +248,27 @@ impl Pad {
                 }
                 return glib::Propagation::Stop;
             }
+            if matches!(k, gtk::gdk::Key::Tab | gtk::gdk::Key::ISO_Left_Tab | gtk::gdk::Key::Up | gtk::gdk::Key::Down | gtk::gdk::Key::Left | gtk::gdk::Key::Right) {
+                if let Some(v) = me.root.ancestor(gtk::Viewport::static_type()).and_downcast::<gtk::Viewport>() {
+                    v.set_scroll_to_focus(true);
+                }
+            }
             glib::Propagation::Proceed
         });
         self.root.add_controller(key);
         self.root.set_focusable(true);
         keep_keys(&self.root);
     }
+}
+
+/// Turned on its side while locked the page went to its end: it had followed the focus, which is on the whole page. The dots
+/// and "Wrong PIN" were out of sight. (The first Tab or arrow key makes it follow again: "Forgot PIN?" is at the end.)
+fn scrolled(root: &gtk::Box) -> gtk::ScrolledWindow {
+    let s = gtk::ScrolledWindow::builder().child(root).hscrollbar_policy(gtk::PolicyType::Never).build();
+    if let Some(v) = s.child().and_downcast::<gtk::Viewport>() {
+        v.set_scroll_to_focus(false);
+    }
+    s
 }
 
 /// A hardware keyboard goes on typing here when nothing has the focus any more: a button that can't be pressed for a while
@@ -445,6 +471,7 @@ pub fn lock_screen(win: &Window) {
                 } else {
                     p.set_message(&refused(r), true);
                     p.shake();
+                    p.to_top();
                 }
             });
         })
@@ -512,7 +539,7 @@ pub fn lock_screen(win: &Window) {
         forgot.connect_clicked(move |_| forgot_pin(&win, &p));
     }
     watch_lockout(&p, normal.clone());
-    cover::show(win.widget(), &gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build());
+    cover::show(win.widget(), &scrolled(&p.root));
     p.root.grab_focus();
 }
 
@@ -535,6 +562,7 @@ async fn owner_agrees(win: &Window, p: &Pad) -> bool {
     }
     if !yes {
         p.set_message(t("Couldn't confirm it's you. Nothing was deleted."), true);
+        p.to_top();
     }
     yes
 }
@@ -687,7 +715,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     header.pack_start(&gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build());
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
-    tv.set_content(Some(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()));
+    tv.set_content(Some(&scrolled(&p.root)));
     let page = adw::NavigationPage::builder().title(title).child(&tv).build();
     let weak = page.downgrade();
     let done = Rc::new(done);
@@ -699,6 +727,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             p.show_dots(0);
             p.show_confirm(false);
             p.shake();
+            p.to_top();
         })
     };
     let next: Rc<dyn Fn()> = {
@@ -793,6 +822,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         } else {
                             step.set(1);
                             p.set_message(&message(), false);
+                            p.to_top();
                         }
                     });
                 }
@@ -807,6 +837,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     p.show_confirm(false);
                     step.set(2);
                     p.set_message(&message(), false);
+                    p.to_top();
                 }
                 _ => {
                     if pin != *first.borrow() {

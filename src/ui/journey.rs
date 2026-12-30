@@ -49,7 +49,8 @@ fn walk_leg(win: &Window, leg: &JourneyLeg) -> gtk::Box {
 }
 
 fn stop_line(time_text: &str, scheduled: Option<String>, text: &str, extra: Option<String>, on: Option<Rc<dyn Fn()>>) -> gtk::Widget {
-    let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    let large = transit::large_text();
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, if large { 8 } else { 0 });
     row.set_margin_start(16);
     row.set_margin_end(16);
     row.set_margin_top(8);
@@ -63,7 +64,7 @@ fn stop_line(time_text: &str, scheduled: Option<String>, text: &str, extra: Opti
     row.append(&tcol);
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_hexpand(true);
-    col.append(&gtk::Label::builder().label(text).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(if large { 4 } else { 2 }).ellipsize(gtk::pango::EllipsizeMode::End).build());
     if let Some(e) = extra {
         col.append(&gtk::Label::builder().label(e).xalign(0.0).css_classes(["dim-label", "caption"]).build());
     }
@@ -86,9 +87,14 @@ fn ride_leg(win: &Window, leg: &JourneyLeg) -> gtk::Box {
     head.set_margin_end(16);
     head.set_margin_top(12);
     head.set_margin_bottom(8);
+    if transit::large_text() {
+        // (Beside "L 3021" the name of the place had no room: the page was wider than the screen.)
+        head.set_orientation(gtk::Orientation::Vertical);
+        head.set_spacing(6);
+    }
     head.append(&transit::line_badge(leg_badge_info(leg).as_ref(), leg.badge.as_deref().unwrap_or("?"), true, 44));
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
-    let title = gtk::Label::builder().label(leg.headsign.as_ref().map(|h| f("to {a0}", &[("a0", h)])).unwrap_or(leg.to_name.clone())).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build();
+    let title = gtk::Label::builder().label(leg.headsign.as_ref().map(|h| f("to {a0}", &[("a0", h)])).unwrap_or(leg.to_name.clone())).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build();
     if leg.cancelled {
         title.add_css_class("strike");
     }
@@ -181,6 +187,11 @@ fn map_preview(win: &Window, j: &Journey, index: usize) -> gtk::Widget {
     o.add_overlay(&tap);
     let icon = gtk::Image::builder().icon_name("lijn-open-full-symbolic").tooltip_text(t("Open the map")).css_classes(["map-fab"]).halign(gtk::Align::End).valign(gtk::Align::Start).margin_top(8).margin_end(8).can_target(false).build();
     icon.set_size_request(36, 36);
+    if transit::large_text() {
+        // (It covered the end of the words about the live bus.)
+        icon.set_valign(gtk::Align::End);
+        icon.set_margin_bottom(8);
+    }
     o.add_overlay(&icon);
     o.upcast()
 }

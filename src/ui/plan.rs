@@ -206,8 +206,18 @@ pub fn journey_card(j: &Journey, on: Option<Rc<dyn Fn()>>) -> gtk::Widget {
     b.set_margin_top(16);
     b.set_margin_bottom(16);
     let top = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    top.append(&gtk::Label::builder().label(format!("{}  →  {}", time::day_time(j.start()), time::clock(j.end()))).css_classes(["journey-times"]).xalign(0.0).hexpand(true).build());
-    top.append(&gtk::Label::builder().label(duration_text(j.minutes())).css_classes(["journey-duration"]).build());
+    let times = gtk::Label::builder().label(format!("{}  →  {}", time::day_time(j.start()), time::clock(j.end()))).css_classes(["journey-times"]).xalign(0.0).hexpand(true).build();
+    let length = gtk::Label::builder().label(duration_text(j.minutes())).css_classes(["journey-duration"]).build();
+    if transit::large_text() {
+        // (Under each other when there is no room beside: the page was wider than the screen.)
+        let both = adw::WrapBox::builder().child_spacing(6).hexpand(true).build();
+        both.append(&times);
+        both.append(&length);
+        top.append(&both);
+    } else {
+        top.append(&times);
+        top.append(&length);
+    }
     if on.is_some() {
         top.append(&gtk::Image::builder().icon_name("go-next-symbolic").css_classes(["dim-label"]).build());
     }
@@ -308,7 +318,7 @@ fn action_card(icon: &str, label: &str, detail: &str, chevron: bool, on: impl Fn
     row.add_css_class("quick-place");
     row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
-    col.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
+    col.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
     let d = gtk::Label::builder().label(detail).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build();
     col.append(&d);
     row.append(&col);
