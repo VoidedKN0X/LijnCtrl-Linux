@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.27" date="2026-12-30">
+      <description>
+        <p>Turning the app lock off could leave a De Lijn key that was saved at that very moment unreadable. It is now kept.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.27</url>
+    </release>
     <release version="1.0.26" date="2026-12-30">
       <description>
         <p>A PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LijnCtrl opens by itself after the answer. Before, the page could stand still.</p>

@@ -4,6 +4,16 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-30)
+
+turning the app lock off could leave a De Lijn key that was saved at that very moment unreadable. It is now kept.
+
+**Better with large text:** stop names go on in more lines instead of being cut off; in the list of departures and on the page of a line the time stands below the name, so its words no longer break.
+
+**Better in German, French and Dutch:** the last lines of the page about you are translated, and a German date to pick from has its dot.
+
+Checked on a PC with the phone's system and made-up data: the app lock turned off while a key was saved again and again; the pages in German and French with large text and long names; the app lock turned on and off with both keyring services; 400 starts one after another, half of them with the app lock on and half on one processor core. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts. Not tried: a real finger on the screen.
+
 ## v1.0.26 (2026-12-30)
 
 a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LijnCtrl opens by itself after the answer. Before, the page could stand still.
