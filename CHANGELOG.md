@@ -6,7 +6,7 @@ This file follows the release list in the app's AppStream metadata (`data/com.vk
 
 ## v1.0.27 (2026-12-30)
 
-turning the app lock off could leave a De Lijn key that was saved at that very moment unreadable. It is now kept.
+**Fixed:** turning the app lock off could leave a De Lijn key that was saved at that very moment unreadable. It is now kept.
 
 **Better with large text:** stop names go on in more lines instead of being cut off; in the list of departures and on the page of a line the time stands below the name, so its words no longer break.
 
@@ -16,7 +16,7 @@ Checked on a PC with the phone's system and made-up data: the app lock turned of
 
 ## v1.0.26 (2026-12-30)
 
-a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LijnCtrl opens by itself after the answer. Before, the page could stand still.
+**Fixed:** a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LijnCtrl opens by itself after the answer. Before, the page could stand still.
 
 **Better with large text:** the names of stops, places and lines go on in a second or third line instead of being cut off, also in the title of a page, and the names in the tab bar are shown whole.
 
@@ -38,7 +38,7 @@ Checked on a PC with the phone's system, a made-up server and a stand-in for the
 
 ## v1.0.22 (2026-12-29)
 
-The sheet with the stops near you fits a low screen and follows your finger; held sideways it no longer covers the header. Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the search keeps its field and the cursor in sight, and the header steps aside. A question you type in keeps the cursor when the keyboard opens.
+**Better:** The sheet with the stops near you fits a low screen and follows your finger; held sideways it no longer covers the header. Typing with the phone on its side: when the keyboard leaves only a low strip of the window, the search keeps its field and the cursor in sight, and the header steps aside. A question you type in keeps the cursor when the keyboard opens.
 
 With large text, the page of a stop, You, the note on the map and empty pages are shown whole.
 
@@ -54,7 +54,7 @@ On the Stops tab, a tap on the disruption line in the card of your second or a l
 
 ## v1.0.20 (2026-12-27)
 
-The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. With very large text the welcome page is no longer wider than the screen, and its buttons show all their words. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
+**Better:** The calendar you choose a date in is now in the language of the app; before, its months and weekdays were in English and the week began on Sunday. With very large text the welcome page is no longer wider than the screen, and its buttons show all their words. When you turn on "Unlock with fingerprint" and leave Settings before you touch the reader, the question for your finger ends; before, it went on, and a later touch still turned it on.
 
 Checked on a PC with the phone's system: the calendar in four languages, the welcome page and the pages for the keys with very large text, and the fingerprint with a stand-in reader; all against a made-up server. Checked on a Fairphone 6, against a made-up server on the phone itself: the update keeps your PIN and your key, a wrong PIN is refused, the app locks when another app covers it, choosing a day in another month in the calendar, in English and in German with very large text, and the lock page in German with very large text. Not tried: a real finger, a screen reader.
 
@@ -96,7 +96,7 @@ A damaged file on this phone (settings, saved stops or API key) no longer makes 
 
 ## v1.0.14 (2026-12-24)
 
-Export and import your API keys (Settings), in a file that is always encrypted with a password you choose, so another device doesn't need them looked up again. The file and its password work between LijnCtrl for Android and LijnCtrl for Linux, also on the first page of a new install.
+**New:** Export and import your API keys (Settings), in a file that is always encrypted with a password you choose, so another device doesn't need them looked up again. The file and its password work between LijnCtrl for Android and LijnCtrl for Linux, also on the first page of a new install.
 Fixed: the app lock now covers everything of LijnCtrl, open dialogs included. After unlocking, what was open and typed is still there.
 Fixed: opening a menu no longer counts as leaving the app, so it doesn't lock LijnCtrl.
 
@@ -122,7 +122,7 @@ Pages and names are no longer cut off with large text. "Forgot PIN?" deletes you
 
 ## v1.0.9 (2026-12-22)
 
-With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about half the processor time it did, or less (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
+**Changed:** With NtfyCtrl installed and switched on, LijnCtrl no longer stays running for disruption alerts: NtfyCtrl wakes it every half hour for the check. The Stops tab uses about half the processor time it did, or less (the ring no longer fills up again every ten seconds), and departures are not fetched while LijnCtrl is behind another app. Tapping the tab you are on scrolls back to the top; messages at the bottom wrap instead of being cut off.
 
 ## v1.0.8 (2026-12-18)
 
