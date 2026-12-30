@@ -185,7 +185,7 @@ fn end_row(icon: &str, label: &str, point: Option<&PlanPoint>, on: impl Fn() + '
     row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
     col.append(&widgets::label(label));
-    let name = gtk::Label::builder().label(point.map(|p| p.name.clone()).unwrap_or_else(|| t("Choose a stop, address or place").into())).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    let name = gtk::Label::builder().label(point.map(|p| p.name.clone()).unwrap_or_else(|| t("Choose a stop, address or place").into())).xalign(0.0).wrap(true).lines(4).ellipsize(gtk::pango::EllipsizeMode::End).build();
     if point.is_none() {
         name.add_css_class("dim-label");
     }
@@ -270,7 +270,7 @@ fn quick_place(win: &Window, slot: saved::Slot) -> gtk::Box {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_hexpand(true);
     col.append(&gtk::Label::builder().label(if slot == saved::Slot::Home { t("Go home") } else { t("Go to work") }).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
-    col.append(&gtk::Label::builder().label(place.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| t("Tap to set").into())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+    col.append(&gtk::Label::builder().label(place.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| t("Tap to set").into())).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     row.append(&col);
     let w = win.clone();
     let b = widgets::row_button(&row, move || go(&w, slot));
@@ -319,7 +319,7 @@ fn action_card(icon: &str, label: &str, detail: &str, chevron: bool, on: impl Fn
     row.append(&gtk::Image::builder().icon_name(icon).css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["heading"]).build());
-    let d = gtk::Label::builder().label(detail).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build();
+    let d = gtk::Label::builder().label(detail).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build();
     col.append(&d);
     row.append(&col);
     if chevron {
@@ -459,8 +459,8 @@ fn history_row(h: &saved::PlanHistoryEntry, on: impl Fn() + 'static) -> gtk::Box
     inner.set_margin_bottom(6);
     inner.append(&gtk::Image::builder().icon_name("document-open-recent-symbolic").css_classes(["accent-icon"]).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
-    col.append(&gtk::Label::builder().label(label(&h.from)).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
-    col.append(&gtk::Label::builder().label(format!("→ {}", label(&h.to))).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(label(&h.from)).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
+    col.append(&gtk::Label::builder().label(format!("→ {}", label(&h.to))).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
     col.append(&gtk::Label::builder().label(time::day_time(h.planned_at / 1000)).xalign(0.0).css_classes(["mono", "dim-label", "caption"]).build());
     inner.append(&col);
     row.append(&widgets::row_button(&inner, on));
@@ -662,7 +662,7 @@ fn pick_row(icon: &str, title: &str, detail: Option<&str>, on: impl Fn() + 'stat
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
     if let Some(d) = detail.filter(|d| !d.trim().is_empty()) {
-        col.append(&gtk::Label::builder().label(d).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+        col.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     }
     row.append(&col);
     widgets::row_button(&row, on)

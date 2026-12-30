@@ -488,7 +488,7 @@ fn stop_row(s: &TripStop, first: bool, last: bool, passed: bool, mine: bool) -> 
     col.append(&name);
     let sub = [s.town.clone(), if mine { Some(t("Your stop").to_string()) } else { None }].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     if !sub.is_empty() {
-        col.append(&gtk::Label::builder().label(sub).xalign(0.0).css_classes(["dim-label", "caption"]).ellipsize(gtk::pango::EllipsizeMode::End).build());
+        col.append(&gtk::Label::builder().label(sub).xalign(0.0).css_classes(["dim-label", "caption"]).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).build());
     }
     row.append(&col);
     let right = gtk::Box::new(gtk::Orientation::Vertical, 0);

@@ -28,6 +28,7 @@ pub fn page(title: &str, content: &impl IsA<gtk::Widget>) -> (adw::NavigationPag
     header.pack_start(&back);
     let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).valign(gtk::Align::Center).css_classes(["back-title"]).build();
     header.pack_start(&super::title_slot::Slot::around(&tl));
+    title_fits(&header, &tl);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
     tv.set_content(Some(content));
@@ -639,4 +640,74 @@ pub fn menu_popover(items: Vec<(String, bool, Rc<dyn Fn()>)>) -> gtk::Popover {
     }
     pop.set_child(Some(&b));
     pop
+}
+
+/// Smaller letters when the widest word of `l` is wider than `room`.
+pub fn word_fits(l: &gtk::Label, room: i32) {
+    l.set_attributes(None);
+    l.set_wrap_mode(gtk::pango::WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room || room <= 0 {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = gtk::pango::AttrList::new();
+        small.insert(gtk::pango::AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+}
+
+/// The name in the tab bar's pill: smaller letters when the bar, with the icons beside it, would be wider than the window.
+pub fn tab_fits(bar: &gtk::Box, name: &gtk::Label) {
+    let bar = bar.downgrade();
+    crate::ui::fit::when_sized(name, move |l, width| {
+        let Some(bar) = bar.upgrade() else { return };
+        l.set_attributes(None);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        let wide = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+        word_fits(l, width - 16 - (wide(bar.upcast_ref()) - wide(l.upcast_ref())));
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    });
+}
+
+/// A title that needs more than two lines beside the bar's buttons gets a little smaller, or more lines.
+fn title_fits(hb: &adw::HeaderBar, title: &gtk::Label) {
+    let fit = {
+        let hb = hb.downgrade();
+        move |l: &gtk::Label, width: i32| {
+            let Some(hb) = hb.upgrade() else { return };
+            let least = |w: &gtk::Widget| w.measure(gtk::Orientation::Horizontal, -1).0;
+            let room = width - (least(hb.upcast_ref()) - least(l.upcast_ref())) - 2;
+            let smaller = |scale: f64| {
+                let a = gtk::pango::AttrList::new();
+                if scale < 1.0 {
+                    a.insert(gtk::pango::AttrFloat::new_scale(scale));
+                }
+                a
+            };
+            let two_lines = |scale: f64, mode: gtk::pango::WrapMode| {
+                let p = l.create_pango_layout(Some(l.text().as_str()));
+                p.set_attributes(Some(&smaller(scale)));
+                p.set_wrap(mode);
+                p.set_width(room * gtk::pango::SCALE);
+                p.line_count() <= 2 && p.pixel_size().0 <= room
+            };
+            // (With its words whole if that's possible.)
+            let sizes = [1.0, 0.9, 0.8, 0.72];
+            let fits = [gtk::pango::WrapMode::Word, gtk::pango::WrapMode::WordChar].into_iter().find_map(|mode| sizes.into_iter().find(|s| two_lines(*s, mode)));
+            l.set_attributes(Some(&smaller(fits.unwrap_or(0.8))));
+            l.set_lines(if fits.is_some() { 2 } else { 6 });
+        }
+    };
+    let fit = std::rc::Rc::new(fit);
+    let f = fit.clone();
+    title.connect_label_notify(move |l| {
+        if let Some(width) = l.root().map(|r| r.width()).filter(|w| *w > 0) {
+            f(l, width);
+        }
+    });
+    super::fit::when_sized(title, move |l, width| fit(l, width));
 }

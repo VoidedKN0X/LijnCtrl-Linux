@@ -51,7 +51,7 @@ pub fn stop_result_row(win: &Window, entity: &str, number: &str, name: &str, mun
     col.set_margin_bottom(10);
     col.append(&gtk::Label::builder().label(name).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
     let sub = [distance, municipality.map(str::to_string), Some(f("Stop {a0}", &[("a0", &number)]))].into_iter().flatten().collect::<Vec<_>>().join(" · ");
-    col.append(&gtk::Label::builder().label(sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+    col.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     let key = StopKey::new(entity, number);
     let open = {
         let (w, k, n) = (win.clone(), key.clone(), name.to_string());
@@ -129,7 +129,7 @@ fn place_row(win: &Window, pl: &PlaceResult) -> gtk::Box {
     col.set_margin_bottom(6);
     col.append(&gtk::Label::builder().label(&pl.name).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
     let sub = [pl.detail.clone(), if pl.kind == PlaceKind::Stop { None } else { Some(t("stops nearby").to_string()) }].into_iter().flatten().collect::<Vec<_>>().join(" · ");
-    col.append(&gtk::Label::builder().label(sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+    col.append(&gtk::Label::builder().label(sub).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     inner.append(&col);
     let open = {
         let (w, pl) = (win.clone(), pl.clone());
@@ -193,7 +193,7 @@ fn line_row(win: &Window, dirs: &[ApiSearchLineDirection]) -> gtk::Button {
     let title = if ends.is_empty() { first.description.clone().unwrap_or_default() } else { ends.iter().map(|e| f("to {a0}", &[("a0", e)])).collect::<Vec<_>>().join("  ·  ") };
     col.append(&gtk::Label::builder().label(title).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).build());
     if let Some(d) = &first.description {
-        col.append(&gtk::Label::builder().label(d).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
+        col.append(&gtk::Label::builder().label(d).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["dim-label", "caption"]).build());
     }
     row.append(&col);
     let w = win.clone();

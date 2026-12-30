@@ -347,7 +347,7 @@ pub fn departure_row(d: &Departure, info: Option<&LineInfo>, now: i64, clock: bo
     }
     mid.append(&dest);
     if !compact && !d.vias.is_empty() {
-        mid.append(&gtk::Label::builder().label(f("via {a0}", &[("a0", &d.vias.join(", "))])).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["departure-sub"]).build());
+        mid.append(&gtk::Label::builder().label(f("via {a0}", &[("a0", &d.vias.join(", "))])).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["departure-sub"]).build());
     }
     row.append(&mid);
     let time = departure_time(d, now, clock, compact);
