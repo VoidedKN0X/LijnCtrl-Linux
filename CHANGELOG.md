@@ -4,6 +4,12 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-30)
+
+**Fixed: "Forgot PIN?" asks the keyring first.** When the phone's keyring stayed shut, what LijnCtrl keeps on the phone could already be erased although the app lock stayed on. Now nothing is erased until the keyring is open.
+
+Checked on a PC with the phone's system and made-up data: "Forgot PIN?" with the phone's question refused, the keyring's question closed, not answered, and answered after 25 seconds, and with the PIN typed in the meantime; the pages on a screen of 360 points, in German and French, also with large text. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts. Not tried: a real finger on the screen.
+
 ## v1.0.27 (2026-12-30)
 
 **Fixed:** turning the app lock off could leave a De Lijn key that was saved at that very moment unreadable. It is now kept.

@@ -90,6 +90,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.28" date="2026-12-30">
+      <description>
+        <p>When the phone's keyring stayed shut, what LijnCtrl keeps on the phone could already be erased although the app lock stayed on. Now nothing is erased until the keyring is open.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.28</url>
+    </release>
     <release version="1.0.27" date="2026-12-30">
       <description>
         <p>Turning the app lock off could leave a De Lijn key that was saved at that very moment unreadable. It is now kept.</p>
