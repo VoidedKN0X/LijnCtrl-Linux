@@ -4,6 +4,14 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2026-12-31)
+
+**Fixed: a rare crash.** LijnCtrl could, rarely, close by itself while a window to save a file closed.
+
+Nothing else in it is different to use.
+
+Seen on a PC with the phone's system and made-up data: a file saved, cancelled and replaced; the line filter changed; API keys exported, and imported with a wrong password (nothing changed) and the right one; every page in German and French on a screen of 360 points; no processor time at rest in 30 seconds. On a Fairphone 6: the update from 1.0.28 with a PIN, a wrong and the right PIN, and three fresh starts. Not tried: real data from De Lijn, and the window to save a file on the phone itself. The crash was too rare to show that it is gone in the app itself.
+
 ## v1.0.28 (2026-12-30)
 
 **Fixed: "Forgot PIN?" asks the keyring first.** When the phone's keyring stayed shut, what LijnCtrl keeps on the phone could already be erased although the app lock stayed on. Now nothing is erased until the keyring is open.
