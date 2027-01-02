@@ -1,4 +1,5 @@
 {
+"There is no time {time}.": "Die Uhrzeit {time} gibt es nicht.",
 "There are no saved stops or lines in this file. Importing it removes the ones you have.": "In dieser Datei sind keine gespeicherten Haltestellen oder Linien. Beim Importieren werden deine entfernt.",
 "The alert is off, but that couldn't be saved. Is this phone's storage full?": "Die Warnung ist aus, aber das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
 "The alert wasn't set: it couldn't be saved. Is this phone's storage full?": "Die Warnung wurde nicht eingestellt: Sie konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",

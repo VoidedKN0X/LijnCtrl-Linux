@@ -1,4 +1,5 @@
 {
+"There is no time {time}.": "De tijd {time} bestaat niet.",
 "There are no saved stops or lines in this file. Importing it removes the ones you have.": "Er zitten geen opgeslagen haltes of lijnen in dit bestand. Als je het importeert, verdwijnen die van jou.",
 "The alert is off, but that couldn't be saved. Is this phone's storage full?": "De melding staat uit, maar dat kon niet opgeslagen worden. Is de opslag van deze telefoon vol?",
 "The alert wasn't set: it couldn't be saved. Is this phone's storage full?": "De melding is niet ingesteld: ze kon niet opgeslagen worden. Is de opslag van deze telefoon vol?",

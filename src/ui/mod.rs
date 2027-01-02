@@ -26,6 +26,8 @@ pub mod stops;
 pub mod transit;
 pub mod trip;
 pub mod hint;
+pub mod number;
+pub mod passing;
 pub mod widgets;
 pub mod window;
 pub mod you;

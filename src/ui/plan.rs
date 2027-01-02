@@ -13,7 +13,7 @@ use crate::data::{lines, prefs, saved, shortcuts};
 use crate::i18n::{f, p, t};
 use crate::location::{self, Fix};
 use crate::ui::window::Window;
-use crate::ui::{transit, widgets};
+use crate::ui::{number, transit, widgets};
 use crate::{rt, time};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -417,35 +417,40 @@ pub fn clock_dialog(win: &Window, hour: u32, minute: u32, on: impl Fn(u32, u32) 
     let d = adw::AlertDialog::new(None, None);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.set_halign(gtk::Align::Center);
-    let h = gtk::SpinButton::with_range(0.0, 23.0, 1.0);
-    h.set_value(hour as f64);
-    h.set_orientation(gtk::Orientation::Vertical);
-    h.set_wrap(true);
-    let m = gtk::SpinButton::with_range(0.0, 59.0, 1.0);
-    m.set_value(minute as f64);
-    m.set_orientation(gtk::Orientation::Vertical);
-    m.set_wrap(true);
-    for s in [&h, &m] {
-        s.connect_output(|s| {
-            s.set_text(&format!("{:02}", s.value() as i64));
-            gtk::glib::Propagation::Stop
-        });
-    }
+    let (h, hour) = number::clock(0.0, 23.0, hour as f64);
+    let (m, minute) = number::clock(0.0, 59.0, minute as f64);
+    // (GTK's own field opens no keyboard when it is tapped.)
+    crate::ui::passing::by(&h);
+    crate::ui::passing::by(&m);
     row.append(&h);
     row.append(&gtk::Label::builder().label(":").css_classes(["title-1"]).build());
     row.append(&m);
-    d.set_extra_child(Some(&row));
+    // Why what is typed can't be taken.
+    let below = gtk::Label::builder().css_classes(["error-text"]).wrap(true).justify(gtk::Justification::Center).build();
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    content.append(&row);
+    content.append(&below);
+    d.set_extra_child(Some(&content));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", t("OK"))]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_close_response("cancel");
+    for field in [&hour, &minute] {
+        let (hour, minute, below, d) = (hour.clone(), minute.clone(), below.clone(), d.downgrade());
+        field.on_change(move || {
+            let time = number::time(&hour, &minute);
+            below.set_label(&match &time {
+                Ok(_) => String::new(),
+                Err(typed) => f("There is no time {time}.", &[("time", typed)]),
+            });
+            if let Some(d) = d.upgrade() {
+                d.set_response_enabled("ok", time.is_ok());
+            }
+        });
+    }
     d.connect_response(None, move |_, r| {
-        if r != "ok" {
-            return;
+        if let ("ok", Ok((h, m))) = (r, number::time(&hour, &minute)) {
+            on(h, m);
         }
-        // A number typed and not confirmed yet counts too.
-        h.update();
-        m.update();
-        on(h.value() as u32, m.value() as u32);
     });
     d.present(Some(win.widget()));
 }

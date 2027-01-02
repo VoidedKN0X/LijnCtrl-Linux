@@ -78,7 +78,7 @@ pub fn test_base() -> Option<&'static str> {
 }
 
 fn build(read_timeout: u64) -> reqwest::Client {
-    reqwest::Client::builder()
+    reqwest::Client::builder().referer(false)
         .user_agent(USER_AGENT)
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(read_timeout))
@@ -98,7 +98,7 @@ pub fn delijn_http() -> &'static reqwest::Client {
 pub fn transitous_http() -> &'static reqwest::Client {
     static C: OnceLock<reqwest::Client> = OnceLock::new();
     C.get_or_init(|| {
-        reqwest::Client::builder()
+        reqwest::Client::builder().referer(false)
             .user_agent(concat!("LijnCtrl/", env!("CARGO_PKG_VERSION"), " (+https://github.com/VoidedKN0X/LijnCtrl-Linux)"))
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(45))
