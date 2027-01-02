@@ -90,6 +90,14 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.30" date="2027-01-02">
+      <description>
+        <p>A typed departure time that doesn't exist, like 71:00, silently became the nearest one. Now the field turns red and nothing is searched until the time is right.</p>
+        <p>Tapping the hour or the minute of the departure time opens the on-screen keyboard.</p>
+        <p>With the phone on its side and the keyboard open, a long title takes one line instead of two, and the field you type in stays in sight in a few more cases.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LijnCtrl-Linux/releases/tag/v1.0.30</url>
+    </release>
     <release version="1.0.29" date="2026-12-31">
       <description>
         <p>LijnCtrl could, rarely, close by itself while a window to save a file closed.</p>

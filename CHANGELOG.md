@@ -4,6 +4,16 @@ What changed in each release of LijnCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LijnCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2027-01-02)
+
+**Fixed:** a typed departure time that doesn't exist, like 71:00, silently became the nearest one. Now the field turns red and nothing is searched until the time is right.
+
+**Fixed:** tapping the hour or the minute of the departure time opens the on-screen keyboard.
+
+**Improved:** With the phone on its side and the keyboard open, a long title takes one line instead of two, and the field you type in stays in sight in a few more cases.
+
+**Under the hood:** the libraries for the connection to the keyring are up to date. When De Lijn sends LijnCtrl on to another address, that address is no longer told where it came from. A file that is being saved for the first time at the very moment it is read is no longer taken for a damaged one.
+
 ## v1.0.29 (2026-12-31)
 
 **Fixed: a rare crash.** LijnCtrl could, rarely, close by itself while a window to save a file closed.
